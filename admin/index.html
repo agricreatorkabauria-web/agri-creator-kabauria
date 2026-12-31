@@ -99,13 +99,15 @@ main{padding:28px 4vw 56px;max-width:1500px;width:100%;margin:0 auto}.top{displa
 <div class="panel"><h2>Kelola komisi creator</h2><p class="hint">Ubah status komisi setelah pemeriksaan. Pembayaran bulanan/settlement terpisah perlu rekonsiliasi admin.</p><div class="tableWrap"><table><thead><tr><th>Creator</th><th>Nilai komisi</th><th>Status</th><th>Tanggal</th><th>Aksi</th></tr></thead><tbody id="commissionRows"></tbody></table></div></div>
 </section>
 <section class="page" id="publications"><div class="grid2">
-<div class="panel"><h2>Catat publikasi</h2><p class="hint">Catat video yang telah diposting admin ke akun sosial pusat.</p><form id="publicationForm" class="form">
-<div class="field full"><label>Video</label><select name="video_id" id="pubVideo" required></select></div>
-<div class="field"><label>Platform</label><select name="platform"><option value="tiktok">TikTok</option><option value="facebook">Facebook</option><option value="other">Lainnya</option></select></div>
-<div class="field"><label>Status</label><select name="status"><option value="published">Sudah tayang</option><option value="scheduled">Terjadwal</option><option value="draft">Draft</option><option value="failed">Gagal</option></select></div>
-<div class="field full"><label>Link posting</label><input name="post_url" type="url" placeholder="https://..."></div>
-<div class="field full"><button class="btn" type="submit">Simpan publikasi</button></div></form><div id="pubMsg" class="statusMsg"></div></div>
-<div class="panel"><h2>Riwayat publikasi</h2><p class="hint">Publikasi akun sosial pusat.</p><div class="tableWrap"><table><thead><tr><th>Video</th><th>Platform</th><th>Status</th><th>Tanggal</th><th>Link</th></tr></thead><tbody id="publicationRows"></tbody></table></div></div>
+<div class="panel"><h2>Catat link publikasi</h2><p class="hint">Setelah admin mengunggah video dari aplikasi TikTok atau Facebook, salin link video yang sudah tayang lalu tempel di sini. Setelah disimpan, link langsung tercatat untuk admin dan creator pemilik video.</p>
+<div class="notice" style="margin-bottom:14px">Akun resmi tujuan publikasi:<br><a href="https://www.tiktok.com/@agri.creator.kaba?lang=id-ID" target="_blank" rel="noopener noreferrer">@agri.creator.kaba — TikTok</a><br><a href="https://web.facebook.com/profile.php?id=61598178185298" target="_blank" rel="noopener noreferrer">AGRI CREATOR KABAURIA — Facebook</a></div>
+<form id="publicationForm" class="form">
+<div class="field full"><label>Video creator</label><select name="video_id" id="pubVideo" required></select></div>
+<div class="field"><label>Platform yang dipublikasikan</label><select name="platform"><option value="tiktok">TikTok</option><option value="facebook">Facebook</option></select></div>
+<div class="field"><label>Status publikasi</label><select name="status"><option value="published">Sudah tayang</option><option value="scheduled">Terjadwal</option><option value="draft">Draft</option><option value="failed">Gagal</option></select></div>
+<div class="field full"><label>Link video yang sudah tayang</label><input name="post_url" type="url" placeholder="Tempel link video TikTok atau Facebook"></div>
+<div class="field full"><div class="notice">Satu video memiliki catatan terpisah untuk TikTok dan Facebook. Menyimpan ulang platform yang sama akan memperbarui link sebelumnya, bukan membuat baris ganda.</div><button class="btn" type="submit">Simpan link ke dashboard</button></div></form><div id="pubMsg" class="statusMsg"></div></div>
+<div class="panel"><h2>Riwayat publikasi</h2><p class="hint">Semua link yang sudah dicatat untuk akun resmi.</p><div class="tableWrap"><table><thead><tr><th>Video</th><th>Platform</th><th>Status</th><th>Tanggal</th><th>Link</th></tr></thead><tbody id="publicationRows"></tbody></table></div></div>
 </div></section>
 </main></div>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script><script src="./admin.js"></script>
