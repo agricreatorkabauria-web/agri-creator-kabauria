@@ -80,11 +80,38 @@
       <div class="notice" style="margin-top:14px">Lupa ID Creator? Hubungi admin dengan menyebutkan nama lengkap dan nomor HP terdaftar.</div>
       <div class="hint" style="margin-top:12px">Belum menjadi creator? <a href="?tab=register">Daftar di sini</a>.</div>
     </div></section>
-    <section class="page" id="register"><div class="panel"><h3>Formulir pendaftaran creator</h3><p class="hint">Cukup isi nama dan nomor HP. Admin akan mengonfirmasi pendaftaran Anda.</p><form id="registerForm" class="form-grid">
+    <section class="page" id="register"><div class="panel"><h3>Formulir pendaftaran creator</h3><p class="hint">Isi data diri dan sertakan satu video pertama sebagai contoh konten Anda.</p><form id="registerForm" class="form-grid">
       <div class="field full"><label>Nama lengkap</label><input required name="full_name" minlength="2" maxlength="120" autocomplete="name" placeholder="Masukkan nama lengkap"></div>
       <div class="field full"><label>Nomor HP / WhatsApp aktif</label><input required type="tel" name="phone" minlength="8" maxlength="24" autocomplete="tel" inputmode="tel" placeholder="Contoh: 08xxxxxxxxxx"></div>
-      <div class="field full"><div class="notice">Gunakan nomor WhatsApp aktif milik sendiri. Satu nomor WhatsApp hanya boleh digunakan untuk satu Creator. Jika nomor sudah terdaftar, hubungi admin.</div></div><div class="field full"><div class="notice">Setelah mengirim pendaftaran, admin akan memeriksa data Anda. ID Creator dibuat otomatis setelah admin menyetujui pendaftaran.</div></div>
-      <div class="field full"><button class="btn dark" type="submit">Daftar sebagai Creator</button><div id="registerMsg" class="hint"></div></div>
+      <div class="field full"><div class="notice">Gunakan nomor WhatsApp aktif milik sendiri. Satu nomor WhatsApp hanya boleh digunakan untuk satu Creator. Jika nomor sudah terdaftar, hubungi admin.</div></div>
+      <div class="field full">
+        <label>Upload video pertama (wajib)</label>
+        <input required type="file" name="first_video" id="firstVideoInput" accept="video/*">
+        <div id="firstVideoInfo" class="hint">Pilih satu file video dari HP atau komputer Anda.</div>
+        <video id="firstVideoPreview" class="hidden" controls playsinline style="width:100%;max-height:260px;border-radius:12px;background:#111"></video>
+        <div class="notice">Tahap ini mencatat nama, tipe, dan ukuran file yang dipilih. Konten video asli belum tersimpan atau dapat diputar oleh admin sampai penyimpanan video diaktifkan.</div>
+      </div>
+      <div class="field full">
+        <div class="panel" style="padding:15px">
+          <h3 style="margin:0 0 8px">Aturan Creator: Hak Cipta dan Penggunaan Video</h3>
+          <div class="hint" style="line-height:1.75;margin:0">
+            <b>1. Kepemilikan tetap pada Creator.</b> Hak cipta dan kepemilikan video yang Anda buat dan unggah tetap sepenuhnya milik Anda. Pendaftaran tidak memindahkan kepemilikan video kepada AGRI CREATOR KABAURIA.<br><br>
+            <b>2. Izin penggunaan terbatas.</b> Anda memberikan izin non-eksklusif kepada AGRI CREATOR KABAURIA untuk menerima, menyimpan setelah fitur penyimpanan tersedia, mengedit seperlunya (misalnya memotong video, menambahkan teks, subtitle, musik berlisensi, atau menyesuaikan ukuran), dan memublikasikan video pada akun resmi platform untuk promosi produk dan kegiatan affiliate.<br><br>
+            <b>3. Tidak boleh dijual atau dialihkan.</b> Izin tersebut bukan penjualan hak cipta dan tidak memberi platform hak untuk menjual video Anda, mengalihkan hak cipta, atau memberikan lisensi kepada pihak lain untuk penggunaan di luar promosi platform tanpa persetujuan terpisah dari Anda.<br><br>
+            <b>4. Jaminan materi.</b> Anda memastikan video dibuat sendiri atau Anda memiliki izin yang diperlukan atas gambar, suara, musik, merek, dan orang yang tampil di dalamnya. Jangan mengunggah materi yang melanggar hak orang lain atau hukum.<br><br>
+            <b>5. Penggunaan untuk program.</b> Video digunakan untuk kebutuhan pengelolaan konten dan promosi produk affiliate AGRI CREATOR KABAURIA. Permintaan penghentian penggunaan untuk publikasi berikutnya dapat disampaikan kepada admin untuk ditinjau dan diproses.<br><br>
+            <b>6. Hak creator tetap dihormati.</b> Anda tetap dapat menyimpan dan menggunakan video milik Anda sendiri, termasuk mengunggahnya di akun pribadi, selama tidak melanggar ketentuan kampanye atau hak pihak lain.
+          </div>
+        </div>
+      </div>
+      <div class="field full">
+        <label style="display:flex;align-items:flex-start;gap:9px;font-weight:600;line-height:1.6">
+          <input required type="checkbox" name="terms_accepted" value="yes" style="width:18px;height:18px;flex:none;margin-top:2px">
+          Saya telah membaca dan menyetujui Aturan Creator tentang hak cipta dan penggunaan video di atas. Saya menyatakan video yang dikirim adalah milik saya atau telah memiliki izin yang diperlukan.
+        </label>
+      </div>
+      <div class="field full"><div class="notice">Setelah data dikirim, admin akan memeriksa pendaftaran Anda. Jika disetujui, sistem menerbitkan ID Creator dengan format AGK-12345.</div></div>
+      <div class="field full"><button class="btn dark" type="submit">Kirim Pendaftaran dan Video</button><div id="registerMsg" class="hint"></div></div>
     </form></div></section>
     <section class="page" id="submit"><div class="panel"><h3>Kirim video ke admin</h3><p class="hint">Isi detail video dan berikan akses file video kepada tim admin.</p><form id="videoForm" class="form-grid">
       <div class="field"><label>Judul / nama video</label><input required name="title" placeholder="Contoh: Review pupuk tanaman"></div>
