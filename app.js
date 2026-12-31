@@ -11,8 +11,11 @@
   });
 
   let currentUser = null;
+  let currentCreator = null;
   let creatorId = null;
   let ensurePromise = null;
+  let pendingCreatorLogin = null;
+  let authTransition = false;
   const byId = (id) => document.getElementById(id);
   const formData = (form) => Object.fromEntries(new FormData(form).entries());
   const setMessage = (id, message, error = false) => {
@@ -22,6 +25,21 @@
     el.style.color = error ? "#b42318" : "#68756d";
   };
   const rupiah = (n) => new Intl.NumberFormat("id-ID", {style:"currency",currency:"IDR",maximumFractionDigits:0}).format(Number(n || 0));
+  const normalizePhone = (value) => {
+    let digits = String(value || "").replace(/\D/g, "");
+    if (digits.startsWith("0")) digits = "62" + digits.slice(1);
+    else if (digits.startsWith("8")) digits = "62" + digits;
+    return digits.startsWith("62") && digits.length >= 10 && digits.length <= 15 ? "+" + digits : "";
+  };
+  async function edgeErrorMessage(error) {
+    try {
+      if (error?.context && typeof error.context.clone === "function") {
+        const payload = await error.context.clone().json();
+        if (payload?.error) return payload.error;
+      }
+    } catch {}
+    return error?.message || "Permintaan tidak dapat diproses.";
+  }
   const safeCell = (tr, value) => {
     const td = document.createElement("td");
     td.textContent = value == null ? "-" : String(value);
@@ -42,29 +60,25 @@
     if (!currentUser) return null;
     if (ensurePromise) return ensurePromise;
     ensurePromise = (async () => {
-      const meta = currentUser.user_metadata || {};
-      const fullName = meta.full_name || currentUser.email?.split("@")[0] || "Creator";
-      const phone = meta.phone || "";
-      const p = await db.from("profiles").upsert(
-        {id:currentUser.id, full_name:fullName, phone},
-        {onConflict:"id"}
-      );
-      if (p.error) throw p.error;
-
-      const existing = await db.from("creators").select("id,display_name,contact_phone,status").eq("user_id",currentUser.id).maybeSingle();
+      const existing = await db.from("creators")
+        .select("id,creator_code,display_name,contact_phone,status")
+        .eq("user_id",currentUser.id)
+        .maybeSingle();
       if (existing.error) throw existing.error;
-      if (existing.data) {
-        creatorId = existing.data.id;
-        return existing.data;
+      if (!existing.data || existing.data.status !== "active") {
+        throw new Error("Akun creator belum terhubung atau belum aktif. Hubungi admin.");
       }
-      const created = await db.from("creators").insert({
-        user_id:currentUser.id,
-        display_name:fullName,
-        contact_phone:phone
-      }).select("id,display_name,contact_phone,status").single();
-      if (created.error) throw created.error;
-      creatorId = created.data.id;
-      return created.data;
+
+      const profile = await db.from("profiles").upsert({
+        id:currentUser.id,
+        full_name:existing.data.display_name,
+        phone:existing.data.contact_phone || ""
+      }, {onConflict:"id"});
+      if (profile.error) throw profile.error;
+
+      creatorId = existing.data.id;
+      currentCreator = existing.data;
+      return existing.data;
     })();
     try { return await ensurePromise; }
     finally { ensurePromise = null; }
@@ -122,9 +136,11 @@
   }
 
   function updateSessionUI() {
-    byId("userStatus").textContent = currentUser ? (currentUser.email || "Creator") : "Belum login";
-    byId("userAvatar").textContent = currentUser ? (currentUser.email || "C").charAt(0).toUpperCase() : "C";
+    byId("userStatus").textContent = currentUser ? (currentCreator?.display_name || currentUser.email || "Creator") : "Belum login";
+    byId("userAvatar").textContent = currentUser ? (currentCreator?.display_name || currentUser.email || "C").charAt(0).toUpperCase() : "C";
     byId("logoutBtn").style.display = currentUser ? "inline-block" : "none";
+    if (byId("creatorCodeBanner")) byId("creatorCodeBanner").textContent = currentCreator?.creator_code || "—";
+    document.querySelectorAll('.nav button[data-page="login"],.nav button[data-page="register"]').forEach(b=>b.style.display=currentUser?"none":"block");
     document.querySelectorAll('.nav button[data-page="submit"],.nav button[data-page="videos"],.nav button[data-page="earnings"]').forEach(b=>b.style.display=currentUser?"block":"none");
     document.querySelectorAll('.nav button[data-page="admin"]').forEach(b=>b.style.display=currentUser?.app_metadata?.role==="admin"?"block":"none");
   }
@@ -150,24 +166,104 @@
     finally {button.disabled=false;button.textContent="Daftar sebagai Creator";}
   });
 
+  async function sendCreatorOtp(creatorCode, phone) {
+    const {data,error}=await db.functions.invoke("creator-auth",{
+      body:{action:"request_otp",creator_code:creatorCode,phone}
+    });
+    if(error) throw new Error(await edgeErrorMessage(error));
+    if(!data?.ok) throw new Error(data?.error || "OTP tidak dapat dikirim.");
+    return data;
+  }
+
   byId("loginForm").addEventListener("submit", async (e) => {
     e.preventDefault();
-    const d=formData(e.currentTarget), button=e.currentTarget.querySelector('button[type="submit"]');
-    button.disabled=true;button.textContent="Memeriksa...";
+    const d=formData(e.currentTarget);
+    const creatorCode=String(d.creator_code||"").trim().toUpperCase();
+    const phone=normalizePhone(d.phone);
+    const button=e.currentTarget.querySelector('button[type="submit"]');
+    if(!/^AGK-\d{5}$/.test(creatorCode)){setMessage("loginMsg","Masukkan ID dengan format AGK-12345.",true);return;}
+    if(!phone){setMessage("loginMsg","Masukkan nomor HP Indonesia yang valid.",true);return;}
+    button.disabled=true;button.textContent="Memeriksa data...";
     try {
-      const {data,error}=await db.auth.signInWithPassword({email:d.email,password:d.password});
+      await sendCreatorOtp(creatorCode,phone);
+      pendingCreatorLogin={creator_code:creatorCode,phone};
+      e.currentTarget.classList.add("hidden");
+      byId("otpForm").classList.remove("hidden");
+      setMessage("otpMsg","OTP sudah diminta ke WhatsApp "+phone+". Periksa pesan masuk Anda.");
+      byId("otpForm").elements.otp.focus();
+    } catch(err) {
+      setMessage("loginMsg",err.message,true);
+    } finally {button.disabled=false;button.textContent="Kirim OTP WhatsApp";}
+  });
+
+  byId("otpForm").addEventListener("submit", async (e) => {
+    e.preventDefault();
+    if(!pendingCreatorLogin){setMessage("otpMsg","Silakan mulai login kembali.",true);return;}
+    const d=formData(e.currentTarget),token=String(d.otp||"").trim();
+    const button=e.currentTarget.querySelector('button[type="submit"]');
+    if(!/^\d{6}$/.test(token)){setMessage("otpMsg","Masukkan kode OTP 6 digit.",true);return;}
+    button.disabled=true;button.textContent="Memverifikasi...";
+    authTransition=true;
+    try {
+      const {data,error}=await db.auth.verifyOtp({
+        phone:pendingCreatorLogin.phone,
+        token,
+        type:"sms"
+      });
       if(error) throw error;
-      currentUser=data.user; updateSessionUI(); await refreshDashboard();
-      setMessage("loginMsg","Login berhasil.");
+      currentUser=data.user;
+      const linked=await db.from("creators")
+        .select("id,creator_code,display_name,contact_phone,status")
+        .eq("user_id",currentUser.id)
+        .eq("creator_code",pendingCreatorLogin.creator_code)
+        .eq("status","active")
+        .maybeSingle();
+      if(linked.error) throw linked.error;
+      if(!linked.data) {
+        await db.auth.signOut();
+        currentUser=null;
+        throw new Error("Akun belum terhubung dengan ID Creator ini. Hubungi admin.");
+      }
+      currentCreator=linked.data;
+      creatorId=linked.data.id;
+      updateSessionUI();
+      await refreshDashboard();
+      pendingCreatorLogin=null;
+      byId("otpForm").reset();
+      byId("otpForm").classList.add("hidden");
+      byId("loginForm").classList.remove("hidden");
+      setMessage("loginMsg","Login berhasil. Selamat datang, "+currentCreator.display_name+".");
       window.showPage("home");
-    } catch(err) {setMessage("loginMsg",err.message,true);}
-    finally {button.disabled=false;button.textContent="Masuk";}
+    } catch(err) {
+      setMessage("otpMsg",err.message,true);
+    } finally {
+      authTransition=false;
+      button.disabled=false;button.textContent="Verifikasi dan Login";
+    }
+  });
+
+  byId("resendOtpBtn").addEventListener("click", async () => {
+    if(!pendingCreatorLogin)return;
+    const button=byId("resendOtpBtn");button.disabled=true;button.textContent="Mengirim...";
+    try {
+      await sendCreatorOtp(pendingCreatorLogin.creator_code,pendingCreatorLogin.phone);
+      setMessage("otpMsg","OTP baru sudah diminta. Periksa WhatsApp Anda.");
+    } catch(err) {setMessage("otpMsg",err.message,true);}
+    finally {button.disabled=false;button.textContent="Kirim ulang OTP";}
+  });
+
+  byId("changeLoginBtn").addEventListener("click", () => {
+    pendingCreatorLogin=null;
+    byId("otpForm").reset();
+    byId("otpForm").classList.add("hidden");
+    byId("loginForm").classList.remove("hidden");
+    setMessage("loginMsg","Silakan masukkan kembali ID Creator dan nomor HP.");
   });
 
   byId("logoutBtn").addEventListener("click", async () => {
     const {error}=await db.auth.signOut();
     if(error){alert("Gagal keluar: "+error.message);return;}
-    currentUser=null;creatorId=null;updateSessionUI();window.showPage("login");
+    currentUser=null;currentCreator=null;creatorId=null;pendingCreatorLogin=null;updateSessionUI();window.showPage("login");
   });
 
   byId("videoForm").addEventListener("submit", async (e) => {
@@ -200,16 +296,16 @@
     const {data:{session}}=await db.auth.getSession();
     currentUser=session?.user||null;
     updateSessionUI();
-    if(currentUser){await refreshDashboard();window.showPage("home");}
+    if(currentUser){await refreshDashboard();updateSessionUI();window.showPage("home");}
     else {
       const requestedTab=new URLSearchParams(window.location.search).get("tab");
-      window.showPage(requestedTab==="register"?"register":"home");
+      window.showPage(requestedTab==="register"?"register":(requestedTab==="login"?"login":"home"));
     }
   })();
 
   db.auth.onAuthStateChange(async (_event,session)=>{
     currentUser=session?.user||null;
     updateSessionUI();
-    if(currentUser) await refreshDashboard();
+    if(currentUser && !authTransition && creatorId) await refreshDashboard();
   });
 })();
