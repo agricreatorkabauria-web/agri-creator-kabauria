@@ -5,8 +5,9 @@ const URL="https://glqvogbslefynoyamqxt.supabase.co";
 const KEY="sb_publishable_1_SvRDHwIAsM72oHEQC6nA_zo9FlX0d";
 const db=window.supabase.createClient(URL,KEY,{auth:{autoRefreshToken:true,persistSession:true,detectSessionInUrl:true}});
 const $=id=>document.getElementById(id);
-const state={user:null,creators:[],videos:[],products:[],sales:[],commissions:[],publications:[]};
-const pages={overview:"Ringkasan operasional",creators:"Manajemen creator",videos:"Antrean video",products:"Manajemen produk",sales:"Penjualan & komisi",publications:"Riwayat publikasi"};
+const state={user:null,creators:[],applications:[],videos:[],products:[],sales:[],commissions:[],publications:[]};
+let adminNotificationChannel=null;
+const pages={overview:"Ringkasan operasional",applications:"Pendaftaran Creator",creators:"Manajemen creator",videos:"Antrean video",products:"Manajemen produk",sales:"Penjualan & komisi",publications:"Riwayat publikasi"};
 const money=n=>new Intl.NumberFormat("id-ID",{style:"currency",currency:"IDR",maximumFractionDigits:0}).format(Number(n||0));
 const date=s=>s?new Date(s).toLocaleDateString("id-ID"):"—";
 const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
@@ -17,27 +18,35 @@ function pill(status){const c=["active","sudah_tayang","published","verified","a
 function setPage(name){document.querySelectorAll(".page").forEach(p=>p.classList.toggle("active",p.id===name));document.querySelectorAll(".nav button").forEach(b=>b.classList.toggle("active",b.dataset.page===name));$("pageTitle").textContent=pages[name]||"Admin";window.scrollTo({top:0,behavior:"smooth"});}
 function guard(){if(!state.user){$("adminShell").classList.add("hidden");$("authGate").classList.remove("hidden");return false;}if(state.user.app_metadata?.role!=="admin"){$("adminShell").classList.add("hidden");$("authGate").classList.remove("hidden");msg("authMsg","Akun ini belum memiliki role admin. Minta pemilik proyek menetapkan app_metadata.role = admin.",true);return false;}$("authGate").classList.add("hidden");$("adminShell").classList.remove("hidden");$("adminEmail").textContent=state.user.email||"Admin";return true;}
 async function loadAll(){
- const [c,v,p,s,k,pu]=await Promise.all([
- db.from("creators").select("id,user_id,display_name,contact_phone,status,created_at").order("created_at",{ascending:false}),
+ const [c,a,v,p,s,k,pu]=await Promise.all([
+ db.from("creators").select("id,user_id,creator_code,display_name,contact_phone,status,created_at").order("created_at",{ascending:false}),
+ db.from("creator_applications").select("id,full_name,phone,status,creator_id,admin_notes,created_at,reviewed_at").order("created_at",{ascending:false}),
  db.from("videos").select("id,creator_id,title,description,storage_url,status,admin_notes,created_at").order("created_at",{ascending:false}),
  db.from("products").select("id,name,category,platform,affiliate_url,commission_basis,is_active,created_at").order("created_at",{ascending:false}),
  db.from("affiliate_sales").select("id,creator_id,video_id,product_id,platform,external_order_ref,sale_amount,verified,sold_at,created_at").order("created_at",{ascending:false}),
  db.from("commissions").select("id,sale_id,creator_id,amount,status,created_at").order("created_at",{ascending:false}),
  db.from("publications").select("id,video_id,platform,post_url,published_at,status,created_at").order("created_at",{ascending:false})
  ]);
- for(const [r,n] of [[c,"creator"],[v,"video"],[p,"produk"],[s,"penjualan"],[k,"komisi"],[pu,"publikasi"]])if(r.error)throw new Error("Gagal memuat "+n+": "+r.error.message);
- state.creators=c.data||[];state.videos=v.data||[];state.products=p.data||[];state.sales=s.data||[];state.commissions=k.data||[];state.publications=pu.data||[];
+ for(const [r,n] of [[c,"creator"],[a,"permohonan creator"],[v,"video"],[p,"produk"],[s,"penjualan"],[k,"komisi"],[pu,"publikasi"]])if(r.error)throw new Error("Gagal memuat "+n+": "+r.error.message);
+ state.creators=c.data||[];state.applications=a.data||[];state.videos=v.data||[];state.products=p.data||[];state.sales=s.data||[];state.commissions=k.data||[];state.publications=pu.data||[];
  renderAll();
 }
 function creatorName(id){return state.creators.find(x=>x.id===id)?.display_name||"Creator tidak ditemukan";}
+function creatorCode(id){return state.creators.find(x=>x.id===id)?.creator_code||"—";}
 function videoTitle(id){return state.videos.find(x=>x.id===id)?.title||"—";}
 function productName(id){return state.products.find(x=>x.id===id)?.name||"—";}
-function renderAll(){renderOverview();renderCreators();renderVideos();renderProducts();renderSales();renderCommissions();renderPublications();fillSelects();}
+function renderAll(){renderOverview();renderApplications();renderCreators();renderVideos();renderProducts();renderSales();renderCommissions();renderPublications();fillSelects();}
 function renderOverview(){
  $("mCreators").textContent=state.creators.length;
  $("mVideos").textContent=state.videos.filter(x=>x.status==="menunggu_pemeriksaan").length;
  $("mSales").textContent=state.sales.filter(x=>x.verified).length;
  $("mCommission").textContent=money(state.commissions.filter(x=>["approved","paid"].includes(x.status)).reduce((a,x)=>a+Number(x.amount||0),0));
+ const pending=state.applications.filter(x=>x.status==="pending").length;
+ $("applicationBadge").textContent=pending;
+ $("applicationBadge").classList.toggle("hidden",pending===0);
+ $("applicationSummary").textContent=pending
+   ? pending+" pendaftaran creator menunggu konfirmasi admin."
+   : "Tidak ada pendaftaran baru yang menunggu konfirmasi.";
  const rv=$("recentVideos");rv.innerHTML="";
  state.videos.slice(0,6).forEach(v=>{const tr=document.createElement("tr");tr.innerHTML='<td>'+esc(v.title)+'</td><td>'+esc(creatorName(v.creator_id))+'</td><td>'+pill(v.status)+'</td>';rv.appendChild(tr);});
  if(!rv.children.length)rowEmpty("recentVideos",3);
@@ -45,14 +54,26 @@ function renderOverview(){
  state.creators.slice(0,6).forEach(c=>{const tr=document.createElement("tr");tr.innerHTML='<td>'+esc(c.display_name)+'</td><td>'+esc(c.contact_phone||"—")+'</td><td>'+pill(c.status)+'</td>';rc.appendChild(tr);});
  if(!rc.children.length)rowEmpty("recentCreators",3);
 }
+function renderApplications(){
+ const body=$("applicationRows");body.innerHTML="";
+ state.applications.forEach(a=>{
+   const code=a.creator_id?creatorCode(a.creator_id):"—";
+   let action="—";
+   if(a.status==="pending") action='<button class="btn" data-app-approve="'+a.id+'">Setujui</button> <button class="btn danger" data-app-reject="'+a.id+'">Tolak</button>';
+   const tr=document.createElement("tr");
+   tr.innerHTML='<td><b>'+esc(a.full_name)+'</b></td><td>'+esc(a.phone)+'</td><td>'+date(a.created_at)+'</td><td>'+pill(a.status)+'</td><td><b>'+esc(code)+'</b></td><td>'+action+'</td>';
+   body.appendChild(tr);
+ });
+ if(!body.children.length)rowEmpty("applicationRows",6,"Belum ada pendaftaran creator.");
+}
 function renderCreators(){
  const term=($("creatorSearch").value||"").toLowerCase(),body=$("creatorRows");body.innerHTML="";
- state.creators.filter(c=>(c.display_name+" "+(c.contact_phone||"")).toLowerCase().includes(term)).forEach(c=>{
+ state.creators.filter(c=>(c.creator_code+" "+c.display_name+" "+(c.contact_phone||"")).toLowerCase().includes(term)).forEach(c=>{
  const tr=document.createElement("tr");
- tr.innerHTML='<td>'+esc(c.display_name)+'</td><td>'+esc(c.contact_phone||"—")+'</td><td>'+pill(c.status)+'</td><td>'+date(c.created_at)+'</td><td><select data-status="'+c.id+'"><option value="pending">pending</option><option value="active">active</option><option value="rejected">rejected</option><option value="suspended">suspended</option></select> <button class="btn light" data-save-creator="'+c.id+'">Simpan</button></td>';
+ tr.innerHTML='<td><b>'+esc(c.creator_code||"—")+'</b></td><td>'+esc(c.display_name)+'</td><td>'+esc(c.contact_phone||"—")+'</td><td>'+pill(c.status)+'</td><td>'+date(c.created_at)+'</td><td><select data-status="'+c.id+'"><option value="pending">pending</option><option value="active">active</option><option value="rejected">rejected</option><option value="suspended">suspended</option></select> <button class="btn light" data-save-creator="'+c.id+'">Simpan</button></td>';
  tr.querySelector("select").value=c.status;body.appendChild(tr);
  });
- if(!body.children.length)rowEmpty("creatorRows",5);
+ if(!body.children.length)rowEmpty("creatorRows",6);
 }
 function renderVideos(){
  const term=($("videoSearch").value||"").toLowerCase(),body=$("videoRows");body.innerHTML="";
@@ -77,11 +98,60 @@ function fillSelects(){
  updateVideoChoices();
 }
 function updateVideoChoices(){const id=$("saleCreator").value;const items=state.videos.filter(v=>!id||v.creator_id===id);$("saleVideo").innerHTML='<option value="">Tidak diketahui / tidak ada atribusi video</option>'+items.map(v=>'<option value="'+esc(v.id)+'">'+esc(v.title)+'</option>').join("");}
+function startApplicationNotifications(){
+ if(adminNotificationChannel)return;
+ adminNotificationChannel=db.channel("admin-creator-application-notifications")
+  .on("postgres_changes",{event:"INSERT",schema:"public",table:"creator_applications"},payload=>{
+    const name=payload.new?.full_name||"Creator baru";
+    $("applicationLiveText").textContent="Pendaftaran creator baru dari "+name+".";
+    $("applicationLiveToast").classList.remove("hidden");
+    loadAll().catch(err=>console.error("Gagal memperbarui permohonan creator:",err));
+  })
+  .subscribe(status=>{if(status==="CHANNEL_ERROR")console.error("Notifikasi realtime creator gagal tersambung.");});
+}
 async function handleError(id,error){console.error(error);msg(id,error.message||String(error),true);}
-$("loginForm").addEventListener("submit",async e=>{e.preventDefault();const b=e.currentTarget.querySelector("button");b.disabled=true;b.textContent="Memeriksa akun...";try{const d=Object.fromEntries(new FormData(e.currentTarget));const {data,error}=await db.auth.signInWithPassword({email:d.email,password:d.password});if(error)throw error;state.user=data.user;if(!guard()){await db.auth.signOut();state.user=null;return;}await loadAll();setPage("overview");}catch(err){msg("authMsg",err.message,true);}finally{b.disabled=false;b.textContent="Masuk ke panel admin";}});
-$("logoutBtn").addEventListener("click",async()=>{await db.auth.signOut();state.user=null;state.creators=[];state.videos=[];state.products=[];state.sales=[];state.commissions=[];state.publications=[];$("adminShell").classList.add("hidden");$("authGate").classList.remove("hidden");$("loginForm").reset();msg("authMsg","Anda sudah keluar.");});
+$("loginForm").addEventListener("submit",async e=>{e.preventDefault();const b=e.currentTarget.querySelector("button");b.disabled=true;b.textContent="Memeriksa akun...";try{const d=Object.fromEntries(new FormData(e.currentTarget));const {data,error}=await db.auth.signInWithPassword({email:d.email,password:d.password});if(error)throw error;state.user=data.user;if(!guard()){await db.auth.signOut();state.user=null;return;}startApplicationNotifications();await loadAll();setPage("overview");}catch(err){msg("authMsg",err.message,true);}finally{b.disabled=false;b.textContent="Masuk ke panel admin";}});
+$("logoutBtn").addEventListener("click",async()=>{if(adminNotificationChannel){await db.removeChannel(adminNotificationChannel);adminNotificationChannel=null;}await db.auth.signOut();state.user=null;state.creators=[];state.applications=[];state.videos=[];state.products=[];state.sales=[];state.commissions=[];state.publications=[];$("adminShell").classList.add("hidden");$("authGate").classList.remove("hidden");$("loginForm").reset();msg("authMsg","Anda sudah keluar.");});
 document.querySelectorAll(".nav button").forEach(b=>b.addEventListener("click",()=>setPage(b.dataset.page)));
+$("goApplications").addEventListener("click",()=>setPage("applications"));
+$("openNewApplications").addEventListener("click",()=>{$("applicationLiveToast").classList.add("hidden");setPage("applications");});
+$("refreshApplications").addEventListener("click",async()=>{const b=$("refreshApplications");b.disabled=true;try{await loadAll();msg("applicationMsg","Daftar permohonan diperbarui.");}catch(err){await handleError("applicationMsg",err);}finally{b.disabled=false;}});
 $("creatorSearch").addEventListener("input",renderCreators);$("videoSearch").addEventListener("input",renderVideos);$("saleCreator").addEventListener("change",updateVideoChoices);
+$("applicationRows").addEventListener("click",async e=>{
+ const approve=e.target.closest("[data-app-approve]");
+ const reject=e.target.closest("[data-app-reject]");
+ if(approve){
+   const id=approve.dataset.appApprove;
+   const app=state.applications.find(x=>x.id===id);
+   if(!app||app.status!=="pending")return;
+   if(!confirm("Setujui pendaftaran "+app.full_name+"? Sistem akan membuat ID Creator unik."))return;
+   approve.disabled=true;
+   try{
+     const {data,error}=await db.rpc("approve_creator_application",{p_application_id:id});
+     if(error)throw error;
+     const result=Array.isArray(data)?data[0]:data;
+     await loadAll();
+     msg("applicationMsg","Pendaftaran disetujui. ID Creator: "+(result?.out_creator_code||"berhasil dibuat"));
+     setPage("applications");
+   }catch(err){await handleError("applicationMsg",err);}
+   finally{approve.disabled=false;}
+   return;
+ }
+ if(reject){
+   const id=reject.dataset.appReject;
+   const app=state.applications.find(x=>x.id===id);
+   if(!app||app.status!=="pending")return;
+   if(!confirm("Tolak pendaftaran "+app.full_name+"?"))return;
+   reject.disabled=true;
+   try{
+     const {error}=await db.from("creator_applications").update({status:"rejected",reviewed_at:new Date().toISOString()}).eq("id",id).eq("status","pending");
+     if(error)throw error;
+     await loadAll();
+     msg("applicationMsg","Pendaftaran creator ditolak.");
+   }catch(err){await handleError("applicationMsg",err);}
+   finally{reject.disabled=false;}
+ }
+});
 $("creatorRows").addEventListener("click",async e=>{const b=e.target.closest("[data-save-creator]");if(!b)return;const id=b.dataset.saveCreator,status=document.querySelector('[data-status="'+id+'"]').value;b.disabled=true;try{const {error}=await db.from("creators").update({status}).eq("id",id);if(error)throw error;await loadAll();}catch(err){alert("Gagal mengubah creator: "+err.message);}finally{b.disabled=false;}});
 $("videoRows").addEventListener("click",async e=>{const b=e.target.closest("[data-save-video]");if(!b)return;const id=b.dataset.saveVideo,status=document.querySelector('[data-vstatus="'+id+'"]').value,admin_notes=document.querySelector('[data-vnote="'+id+'"]').value;b.disabled=true;try{const {error}=await db.from("videos").update({status,admin_notes,updated_at:new Date().toISOString()}).eq("id",id);if(error)throw error;await loadAll();}catch(err){alert("Gagal menyimpan video: "+err.message);}finally{b.disabled=false;}});
 $("productForm").addEventListener("submit",async e=>{e.preventDefault();const b=e.currentTarget.querySelector("button");b.disabled=true;try{const d=Object.fromEntries(new FormData(e.currentTarget));const payload={name:d.name,category:d.category||null,platform:d.platform,affiliate_url:d.affiliate_url||null,description:d.description||null,commission_basis:d.commission_basis?Number(d.commission_basis):null,is_active:true};const {error}=await db.from("products").insert(payload);if(error)throw error;e.currentTarget.reset();msg("productMsg","Produk berhasil disimpan.");await loadAll();}catch(err){await handleError("productMsg",err);}finally{b.disabled=false;}});
@@ -89,6 +159,6 @@ $("productRows").addEventListener("click",async e=>{const b=e.target.closest("[d
 $("saleForm").addEventListener("submit",async e=>{e.preventDefault();const b=e.currentTarget.querySelector("button");b.disabled=true;try{const d=Object.fromEntries(new FormData(e.currentTarget));const verified=e.currentTarget.elements.verified.checked;const amount=Number(d.sale_amount);const commission=Number(d.commission_amount||0);if(!verified&&commission>0)throw new Error("Komisi tidak boleh dibuat sebelum penjualan diverifikasi.");const sale={creator_id:d.creator_id,video_id:d.video_id||null,product_id:d.product_id||null,platform:d.platform,external_order_ref:d.external_order_ref||null,sale_amount:amount,verified,sold_at:d.sold_at?new Date(d.sold_at+"T12:00:00").toISOString():null};const {data,error}=await db.from("affiliate_sales").insert(sale).select("id").single();if(error)throw error;if(verified&&commission>0){const {error:ce}=await db.from("commissions").insert({sale_id:data.id,creator_id:d.creator_id,amount:commission,status:"pending"});if(ce)throw new Error("Penjualan tersimpan, tetapi komisi gagal dibuat: "+ce.message);}e.currentTarget.reset();msg("saleMsg","Penjualan tersimpan. "+(verified&&commission>0?"Komisi dibuat dengan status pending.":"Komisi belum dibuat karena belum diverifikasi atau nilai belum diisi."));await loadAll();}catch(err){await handleError("saleMsg",err);}finally{b.disabled=false;}});
 $("commissionRows").addEventListener("click",async e=>{const b=e.target.closest("[data-save-commission]");if(!b)return;const id=b.dataset.saveCommission,status=document.querySelector('[data-cstatus="'+id+'"]').value;b.disabled=true;try{const {error}=await db.from("commissions").update({status}).eq("id",id);if(error)throw error;await loadAll();}catch(err){alert("Gagal memperbarui komisi: "+err.message);}finally{b.disabled=false;}});
 $("publicationForm").addEventListener("submit",async e=>{e.preventDefault();const b=e.currentTarget.querySelector("button");b.disabled=true;try{const d=Object.fromEntries(new FormData(e.currentTarget));const payload={video_id:d.video_id,platform:d.platform,post_url:d.post_url||null,status:d.status,published_at:d.status==="published"?new Date().toISOString():null};const {error}=await db.from("publications").insert(payload);if(error)throw error;e.currentTarget.reset();msg("pubMsg","Data publikasi berhasil disimpan.");await loadAll();}catch(err){await handleError("pubMsg",err);}finally{b.disabled=false;}});
-(async()=>{const {data:{session}}=await db.auth.getSession();if(session?.user){state.user=session.user;if(guard()){try{await loadAll();setPage("overview");}catch(err){$("authGate").classList.remove("hidden");$("adminShell").classList.add("hidden");msg("authMsg",err.message,true);}}else{await db.auth.signOut();state.user=null;}}})();
+(async()=>{const {data:{session}}=await db.auth.getSession();if(session?.user){state.user=session.user;if(guard()){try{startApplicationNotifications();await loadAll();setPage("overview");}catch(err){$("authGate").classList.remove("hidden");$("adminShell").classList.add("hidden");msg("authMsg",err.message,true);}}else{await db.auth.signOut();state.user=null;}}})();
 db.auth.onAuthStateChange((_event,session)=>{state.user=session?.user||null;if(state.user?.app_metadata?.role==="admin")guard();});
 })();
