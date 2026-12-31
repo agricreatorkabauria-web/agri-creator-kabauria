@@ -201,7 +201,10 @@
     currentUser=session?.user||null;
     updateSessionUI();
     if(currentUser){await refreshDashboard();window.showPage("home");}
-    else window.showPage("home");
+    else {
+      const requestedTab=new URLSearchParams(window.location.search).get("tab");
+      window.showPage(requestedTab==="register"?"register":"home");
+    }
   })();
 
   db.auth.onAuthStateChange(async (_event,session)=>{
