@@ -20,8 +20,8 @@ function guard(){if(!state.user){$("adminShell").classList.add("hidden");$("auth
 async function loadAll(){
  const [c,a,v,p,s,k,pu]=await Promise.all([
  db.from("creators").select("id,user_id,creator_code,display_name,contact_phone,status,created_at").order("created_at",{ascending:false}),
- db.from("creator_applications").select("id,full_name,phone,status,creator_id,admin_notes,created_at,reviewed_at").order("created_at",{ascending:false}),
- db.from("videos").select("id,creator_id,title,description,storage_url,status,admin_notes,created_at").order("created_at",{ascending:false}),
+ db.from("creator_applications").select("id,full_name,phone,status,creator_id,admin_notes,first_video_filename,first_video_mime_type,first_video_size,terms_accepted,terms_version,terms_accepted_at,created_at,reviewed_at").order("created_at",{ascending:false}),
+ db.from("videos").select("id,creator_id,title,description,original_filename,mime_type,file_size,storage_provider,storage_url,status,admin_notes,created_at").order("created_at",{ascending:false}),
  db.from("products").select("id,name,category,platform,affiliate_url,commission_basis,is_active,created_at").order("created_at",{ascending:false}),
  db.from("affiliate_sales").select("id,creator_id,video_id,product_id,platform,external_order_ref,sale_amount,verified,sold_at,created_at").order("created_at",{ascending:false}),
  db.from("commissions").select("id,sale_id,creator_id,amount,status,created_at").order("created_at",{ascending:false}),
@@ -30,6 +30,12 @@ async function loadAll(){
  for(const [r,n] of [[c,"creator"],[a,"permohonan creator"],[v,"video"],[p,"produk"],[s,"penjualan"],[k,"komisi"],[pu,"publikasi"]])if(r.error)throw new Error("Gagal memuat "+n+": "+r.error.message);
  state.creators=c.data||[];state.applications=a.data||[];state.videos=v.data||[];state.products=p.data||[];state.sales=s.data||[];state.commissions=k.data||[];state.publications=pu.data||[];
  renderAll();
+}
+function formatFileSize(bytes){
+ const n=Number(bytes||0);
+ if(!n)return "Ukuran tidak diketahui";
+ if(n<1024*1024)return (n/1024).toFixed(1)+" KB";
+ return (n/(1024*1024)).toFixed(2)+" MB";
 }
 function creatorName(id){return state.creators.find(x=>x.id===id)?.display_name||"Creator tidak ditemukan";}
 function creatorCode(id){return state.creators.find(x=>x.id===id)?.creator_code||"—";}
@@ -60,11 +66,17 @@ function renderApplications(){
    const code=a.creator_id?creatorCode(a.creator_id):"—";
    let action="—";
    if(a.status==="pending") action='<button class="btn" data-app-approve="'+a.id+'">Setujui</button> <button class="btn danger" data-app-reject="'+a.id+'">Tolak</button>';
+   const videoMeta = a.first_video_filename
+     ? '<b>'+esc(a.first_video_filename)+'</b><br><small class="muted">'+esc(a.first_video_mime_type||"video")+' • '+formatFileSize(a.first_video_size)+'</small><br>'+pill("file_belum_tersimpan")
+     : '<span class="pill bad">Video tidak tercatat</span>';
+   const terms = a.terms_accepted
+     ? '<span class="pill good">Disetujui</span><br><small class="muted">'+date(a.terms_accepted_at||a.created_at)+'</small>'
+     : '<span class="pill bad">Belum setuju</span>';
    const tr=document.createElement("tr");
-   tr.innerHTML='<td><b>'+esc(a.full_name)+'</b></td><td>'+esc(a.phone)+'</td><td>'+date(a.created_at)+'</td><td>'+pill(a.status)+'</td><td><b>'+esc(code)+'</b></td><td>'+action+'</td>';
+   tr.innerHTML='<td><b>'+esc(a.full_name)+'</b></td><td>'+esc(a.phone)+'</td><td>'+videoMeta+'</td><td>'+terms+'</td><td>'+date(a.created_at)+'</td><td>'+pill(a.status)+'</td><td><b>'+esc(code)+'</b></td><td>'+action+'</td>';
    body.appendChild(tr);
  });
- if(!body.children.length)rowEmpty("applicationRows",6,"Belum ada pendaftaran creator.");
+ if(!body.children.length)rowEmpty("applicationRows",8,"Belum ada pendaftaran creator.");
 }
 function renderCreators(){
  const term=($("creatorSearch").value||"").toLowerCase(),body=$("creatorRows");body.innerHTML="";
@@ -78,10 +90,11 @@ function renderCreators(){
 function renderVideos(){
  const term=($("videoSearch").value||"").toLowerCase(),body=$("videoRows");body.innerHTML="";
  const sts=["menunggu_pemeriksaan","diterima","perlu_revisi","proses_editing","siap_tayang","sudah_tayang","ditolak"];
- state.videos.filter(v=>(v.title+" "+creatorName(v.creator_id)).toLowerCase().includes(term)).forEach(v=>{
+ state.videos.filter(v=>(v.title+" "+(v.original_filename||"")+" "+creatorName(v.creator_id)).toLowerCase().includes(term)).forEach(v=>{
  const tr=document.createElement("tr"),sel=sts.map(s=>'<option value="'+s+'">'+s+'</option>').join("");
- const link=v.storage_url?'<a class="back" target="_blank" rel="noopener noreferrer" href="'+esc(v.storage_url)+'">Buka video</a>':'—';
- tr.innerHTML='<td><b>'+esc(v.title)+'</b><br><small class="muted">'+esc(productFromDescription(v.description))+'</small></td><td>'+esc(creatorName(v.creator_id))+'</td><td>'+link+'</td><td><select data-vstatus="'+v.id+'">'+sel+'</select></td><td><input data-vnote="'+v.id+'" value="'+esc(v.admin_notes||"")+'" placeholder="Catatan admin"></td><td><button class="btn light" data-save-video="'+v.id+'">Simpan</button></td>';
+ const link=v.storage_url?'<a class="back" target="_blank" rel="noopener noreferrer" href="'+esc(v.storage_url)+'">Buka video</a>':'<span class="pill warn">Belum tersimpan</span>';
+ const fileInfo=v.original_filename?'<b>'+esc(v.original_filename)+'</b><br><small class="muted">'+esc(v.mime_type||"video")+' • '+formatFileSize(v.file_size)+'</small>':esc(productFromDescription(v.description));
+ tr.innerHTML='<td><b>'+esc(v.title)+'</b><br><small class="muted">'+fileInfo+'</small></td><td>'+esc(creatorName(v.creator_id))+'</td><td>'+link+'</td><td><select data-vstatus="'+v.id+'">'+sel+'</select></td><td><input data-vnote="'+v.id+'" value="'+esc(v.admin_notes||"")+'" placeholder="Catatan admin"></td><td><button class="btn light" data-save-video="'+v.id+'">Simpan</button></td>';
  tr.querySelector("select").value=v.status;body.appendChild(tr);
  });
  if(!body.children.length)rowEmpty("videoRows",6);
