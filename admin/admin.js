@@ -70,7 +70,7 @@ function renderCreators(){
  const term=($("creatorSearch").value||"").toLowerCase(),body=$("creatorRows");body.innerHTML="";
  state.creators.filter(c=>(c.creator_code+" "+c.display_name+" "+(c.contact_phone||"")).toLowerCase().includes(term)).forEach(c=>{
  const tr=document.createElement("tr");
- tr.innerHTML='<td><b>'+esc(c.creator_code||"—")+'</b></td><td>'+esc(c.display_name)+'</td><td>'+esc(c.contact_phone||"—")+'</td><td>'+pill(c.status)+'</td><td>'+date(c.created_at)+'</td><td><select data-status="'+c.id+'"><option value="pending">pending</option><option value="active">active</option><option value="rejected">rejected</option><option value="suspended">suspended</option></select> <button class="btn light" data-save-creator="'+c.id+'">Simpan</button></td>';
+ tr.innerHTML='<td><b>'+esc(c.creator_code||"—")+'</b> <button class="btn light" style="padding:5px 7px" data-copy-creator="'+c.id+'" '+(c.creator_code?'':'disabled')+'>Salin ID</button></td><td>'+esc(c.display_name)+'</td><td>'+esc(c.contact_phone||"—")+'</td><td>'+pill(c.status)+'</td><td>'+date(c.created_at)+'</td><td><select data-status="'+c.id+'"><option value="pending">pending</option><option value="active">active</option><option value="rejected">rejected</option><option value="suspended">suspended</option></select> <button class="btn light" data-save-creator="'+c.id+'">Simpan</button></td>';
  tr.querySelector("select").value=c.status;body.appendChild(tr);
  });
  if(!body.children.length)rowEmpty("creatorRows",6);
@@ -152,7 +152,23 @@ $("applicationRows").addEventListener("click",async e=>{
    finally{reject.disabled=false;}
  }
 });
-$("creatorRows").addEventListener("click",async e=>{const b=e.target.closest("[data-save-creator]");if(!b)return;const id=b.dataset.saveCreator,status=document.querySelector('[data-status="'+id+'"]').value;b.disabled=true;try{const {error}=await db.from("creators").update({status}).eq("id",id);if(error)throw error;await loadAll();}catch(err){alert("Gagal mengubah creator: "+err.message);}finally{b.disabled=false;}});
+$("creatorRows").addEventListener("click",async e=>{
+ const copy=e.target.closest("[data-copy-creator]");
+ if(copy){
+   const creator=state.creators.find(x=>x.id===copy.dataset.copyCreator);
+   if(!creator?.creator_code)return;
+   try{await navigator.clipboard.writeText(creator.creator_code);copy.textContent="Tersalin";setTimeout(()=>{copy.textContent="Salin ID";},1400);}
+   catch(err){prompt("Salin ID Creator ini:",creator.creator_code);}
+   return;
+ }
+ const b=e.target.closest("[data-save-creator]");
+ if(!b)return;
+ const id=b.dataset.saveCreator,status=document.querySelector('[data-status="'+id+'"]').value;
+ b.disabled=true;
+ try{const {error}=await db.from("creators").update({status}).eq("id",id);if(error)throw error;await loadAll();}
+ catch(err){alert("Gagal mengubah creator: "+err.message);}
+ finally{b.disabled=false;}
+});
 $("videoRows").addEventListener("click",async e=>{const b=e.target.closest("[data-save-video]");if(!b)return;const id=b.dataset.saveVideo,status=document.querySelector('[data-vstatus="'+id+'"]').value,admin_notes=document.querySelector('[data-vnote="'+id+'"]').value;b.disabled=true;try{const {error}=await db.from("videos").update({status,admin_notes,updated_at:new Date().toISOString()}).eq("id",id);if(error)throw error;await loadAll();}catch(err){alert("Gagal menyimpan video: "+err.message);}finally{b.disabled=false;}});
 $("productForm").addEventListener("submit",async e=>{e.preventDefault();const b=e.currentTarget.querySelector("button");b.disabled=true;try{const d=Object.fromEntries(new FormData(e.currentTarget));const payload={name:d.name,category:d.category||null,platform:d.platform,affiliate_url:d.affiliate_url||null,description:d.description||null,commission_basis:d.commission_basis?Number(d.commission_basis):null,is_active:true};const {error}=await db.from("products").insert(payload);if(error)throw error;e.currentTarget.reset();msg("productMsg","Produk berhasil disimpan.");await loadAll();}catch(err){await handleError("productMsg",err);}finally{b.disabled=false;}});
 $("productRows").addEventListener("click",async e=>{const b=e.target.closest("[data-toggle-product]");if(!b)return;const p=state.products.find(x=>x.id===b.dataset.toggleProduct);if(!p)return;b.disabled=true;try{const {error}=await db.from("products").update({is_active:!p.is_active}).eq("id",p.id);if(error)throw error;await loadAll();}catch(err){alert("Gagal mengubah produk: "+err.message);}finally{b.disabled=false;}});
