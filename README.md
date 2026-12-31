@@ -55,3 +55,11 @@ The browser verifies the six-digit code with Supabase Auth using the phone OTP v
 ## WhatsApp number uniqueness
 
 Creator registration accepts one unique Indonesian WhatsApp number per creator. Phone numbers are normalized before saving, so `0812...` and `+62812...` are treated as the same number. A number used by an active creator or by a pending/approved application is rejected with a clear duplicate-number message. A rejected application may reapply using the same number.
+
+## First video and creator content rights
+
+Creator registration now requires selecting a first video file and accepting `AGK-CREATOR-TERMS-v1`. The form previews the selected file locally and sends only its file name, MIME type, and byte size to `creator_applications`, together with the acceptance version and server-recorded acceptance time.
+
+**The original video binary is not uploaded or persisted yet.** Admins see the file metadata and the accepted terms, and approval creates a placeholder entry in the video review queue marked `pending_storage`. It cannot be played or downloaded until a storage provider is connected.
+
+The terms state that copyright and ownership remain with the creator. The creator grants the platform a limited, non-exclusive permission to edit and publish the video on official platform accounts for relevant affiliate product promotion. This does not transfer copyright or permit unrelated resale/licensing. Creators confirm they have necessary rights/permissions for all people, music, images, and other material in their video.
