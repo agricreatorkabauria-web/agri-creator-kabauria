@@ -40,6 +40,7 @@
     <div class="brand"><div class="logo">A</div><div><strong>AGRI CREATOR</strong><small>KABAURIA PLATFORM</small></div></div>
     <div><div class="nav-label">MENU UTAMA</div><nav class="nav">
       <button class="active" data-page="home">⌂ &nbsp; Ringkasan</button>
+      <button data-page="login">↪ &nbsp; Login Creator</button>
       <button data-page="register">＋ &nbsp; Pendaftaran Creator</button>
       <button data-page="submit">▧ &nbsp; Kirim Video</button>
       <button data-page="videos">▷ &nbsp; Video Saya</button>
@@ -49,7 +50,7 @@
     <div class="side-foot">Platform Creator Affiliate<br>© 2026 AGRI CREATOR KABAURIA</div>
   </aside>
   <main>
-    <header class="top"><div><div class="eyebrow">Creator workspace</div><h1 id="pageTitle">Selamat datang, Creator!</h1><div class="sub">Kelola konten dan pantau perkembangan aktivitas Anda.</div></div><div class="profile"><div class="avatar">C</div> Mode Pratinjau</div></header>
+    <header class="top"><div><div class="eyebrow">Creator workspace</div><h1 id="pageTitle">Selamat datang, Creator!</h1><div class="sub">Kelola konten dan pantau perkembangan aktivitas Anda.</div></div><div class="profile"><div class="avatar" id="userAvatar">C</div><span id="userStatus">Belum login</span><button class="btn outline" id="logoutBtn" style="display:none;padding:8px 10px">Keluar</button></div></header>
     <section class="page active" id="home">
       <div class="hero"><div><div class="eyebrow" style="color:#cce7ae">AGRI CREATOR KABAURIA</div><h2>Konten Anda, peluang Anda.</h2><p>Rekam video produk pertanian, kirim ke tim admin, dan pantau status publikasi serta komisi dari satu tempat.</p></div><button class="btn" onclick="showPage('submit')">Kirim video sekarang →</button></div>
       <div class="stats"><div class="stat"><span>Total video dikirim</span><strong>0</strong><small>Belum ada pengiriman</small></div><div class="stat"><span>Video dipublikasikan</span><strong>0</strong><small>Menunggu aktivitas</small></div><div class="stat"><span>Penjualan terverifikasi</span><strong>0</strong><small>Data akan tersinkron</small></div><div class="stat"><span>Komisi tersedia</span><strong>Rp0</strong><small>Belum ada komisi</small></div></div>
@@ -60,7 +61,10 @@
         <div class="task"><div class="task-icon">💰</div><div><b>4. Komisi berdasarkan penjualan valid</b><small>Hanya transaksi yang dapat diatribusikan yang dihitung.</small></div><span class="tag">Transparan</span></div>
       </div><div class="panel"><h3>Informasi penting</h3><div class="hint">Ketentuan pengelolaan konten dan komisi.</div><div class="notice">• Komisi dihitung dari penjualan yang terverifikasi dan dapat dihubungkan ke creator/video.<br>• Penjualan tanpa atribusi yang jelas tidak dibagikan secara perkiraan.<br>• Hak cipta video tetap milik creator. Penggunaan oleh platform mengikuti izin yang disepakati.<br>• Pembayaran direncanakan setiap bulan setelah rekonsiliasi.</div></div></div>
     </section>
+    <section class="page" id="login"><div class="panel"><h3>Login creator</h3><p class="hint">Masuk untuk melihat video dan komisi Anda.</p><form id="loginForm" class="form-grid"><div class="field full"><label>Email</label><input required type="email" name="email" autocomplete="email" placeholder="nama@email.com"></div><div class="field full"><label>Password</label><input required type="password" name="password" autocomplete="current-password" placeholder="Password akun"></div><div class="field full"><button class="btn dark" type="submit">Masuk</button><div id="loginMsg" class="hint"></div></div></form><div class="hint">Belum punya akun? Pilih menu Pendaftaran Creator.</div></div></section>
     <section class="page" id="register"><div class="panel"><h3>Formulir pendaftaran creator</h3><p class="hint">Isi informasi dasar agar admin dapat menghubungi Anda.</p><form id="registerForm" class="form-grid">
+      <div class="field"><label>Email</label><input required type="email" name="email" autocomplete="email" placeholder="nama@email.com"></div>
+      <div class="field"><label>Password (minimal 8 karakter)</label><input required type="password" name="password" minlength="8" autocomplete="new-password" placeholder="Buat password"></div>
       <div class="field"><label>Nama lengkap</label><input required name="full_name" placeholder="Nama sesuai identitas"></div>
       <div class="field"><label>Nomor WhatsApp</label><input required name="whatsapp" placeholder="08xxxxxxxxxx"></div>
       <div class="field"><label>Username TikTok (opsional)</label><input name="tiktok_username" placeholder="@username"></div>
@@ -80,11 +84,6 @@
     <section class="page" id="admin"><div class="panel"><h3>Panel admin</h3><p class="hint">Area pengelolaan internal AGRI CREATOR KABAURIA.</p><div class="notice">Dashboard admin akan menampilkan pendaftaran creator, antrean video, publikasi, penjualan terverifikasi, komisi, dan pembayaran. Akses admin wajib dilindungi role khusus dari Supabase; halaman ini masih berupa pratinjau dan belum mengizinkan tindakan admin.</div></div></section>
   </main>
 </div>
-<script>
-  const titles={home:'Selamat datang, Creator!',register:'Pendaftaran Creator',submit:'Kirim Video',videos:'Video Saya',earnings:'Komisi & Penghasilan',admin:'Panel Admin'};
-  function showPage(name){document.querySelectorAll('.page').forEach(p=>p.classList.toggle('active',p.id===name));document.querySelectorAll('.nav button').forEach(b=>b.classList.toggle('active',b.dataset.page===name));document.getElementById('pageTitle').textContent=titles[name]||'AGRI CREATOR';window.scrollTo({top:0,behavior:'smooth'});}
-  document.querySelectorAll('.nav button').forEach(b=>b.addEventListener('click',()=>showPage(b.dataset.page)));
-  document.getElementById('registerForm').addEventListener('submit',e=>{e.preventDefault();document.getElementById('registerMsg').textContent='Pratinjau: koneksi pendaftaran belum diaktifkan. Data belum dikirim atau disimpan.';});
-  document.getElementById('videoForm').addEventListener('submit',e=>{e.preventDefault();document.getElementById('videoMsg').textContent='Pratinjau: pengiriman video belum tersambung ke database.';});
-</script>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="./app.js"></script>
 </body></html>
