@@ -75,7 +75,7 @@
     try {
       const creator = await ensureCreator();
       const [videos, commissions] = await Promise.all([
-        db.from("videos").select("id,title,status,created_at,admin_notes").eq("creator_id",creator.id).order("created_at",{ascending:false}),
+        db.from("videos").select("id,title,description,status,created_at,admin_notes").eq("creator_id",creator.id).order("created_at",{ascending:false}),
         db.from("commissions").select("amount,status,created_at").eq("creator_id",creator.id).order("created_at",{ascending:false})
       ]);
       if (videos.error) throw videos.error;
@@ -99,9 +99,10 @@
         for (const v of videoRows) {
           const tr=document.createElement("tr");
           safeCell(tr,v.title);
+          const productMatch = (v.description || "").match(/Produk:\\s*([^\\n]+)/);
+          safeCell(tr,productMatch ? productMatch[1] : "—");
           safeCell(tr,(v.created_at||"").slice(0,10));
           safeCell(tr,v.status);
-          safeCell(tr,v.admin_notes || "—");
           body.appendChild(tr);
         }
       }
