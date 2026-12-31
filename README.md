@@ -35,3 +35,11 @@ The admin portal requires an authenticated Supabase user whose trusted `app_meta
 Create the admin account in Supabase Auth, then assign `role=admin` to that specific Auth user from a trusted server-side/admin context. After the role update, sign out and sign in again so the browser receives a refreshed token.
 
 The admin portal currently supports creator status review, video review/status updates, product management, manually verified sale and commission entry, commission status updates, and publication records. Sales without verified attribution must not be assigned to a creator/video.
+
+## Creator registration and approval flow
+
+Public creator registration asks only for full name and phone number. Submissions are inserted into `public.creator_applications` with pending status. Only admins can read and process applications. New applications appear in the admin portal through Supabase Realtime.
+
+Approving an application calls the `approve_creator_application` database function. It atomically creates an active creator row with a unique `AGC-000001`-style ID and marks the application approved. Rejection does not create a creator record. The public form cannot set its own status, creator ID, or admin notes.
+
+A creator ID is an internal identifier and is not, by itself, a creator login credential. Creator account/session linking and creator-side submission history are a separate next step.
