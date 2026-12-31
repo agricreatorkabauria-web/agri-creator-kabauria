@@ -198,7 +198,39 @@ $("productForm").addEventListener("submit",async e=>{e.preventDefault();const b=
 $("productRows").addEventListener("click",async e=>{const b=e.target.closest("[data-toggle-product]");if(!b)return;const p=state.products.find(x=>x.id===b.dataset.toggleProduct);if(!p)return;b.disabled=true;try{const {error}=await db.from("products").update({is_active:!p.is_active}).eq("id",p.id);if(error)throw error;await loadAll();}catch(err){alert("Gagal mengubah produk: "+err.message);}finally{b.disabled=false;}});
 $("saleForm").addEventListener("submit",async e=>{e.preventDefault();const b=e.currentTarget.querySelector("button");b.disabled=true;try{const d=Object.fromEntries(new FormData(e.currentTarget));const verified=e.currentTarget.elements.verified.checked;const amount=Number(d.sale_amount);const commission=Number(d.commission_amount||0);if(!verified&&commission>0)throw new Error("Komisi tidak boleh dibuat sebelum penjualan diverifikasi.");const sale={creator_id:d.creator_id,video_id:d.video_id||null,product_id:d.product_id||null,platform:d.platform,external_order_ref:d.external_order_ref||null,sale_amount:amount,verified,sold_at:d.sold_at?new Date(d.sold_at+"T12:00:00").toISOString():null};const {data,error}=await db.from("affiliate_sales").insert(sale).select("id").single();if(error)throw error;if(verified&&commission>0){const {error:ce}=await db.from("commissions").insert({sale_id:data.id,creator_id:d.creator_id,amount:commission,status:"pending"});if(ce)throw new Error("Penjualan tersimpan, tetapi komisi gagal dibuat: "+ce.message);}e.currentTarget.reset();msg("saleMsg","Penjualan tersimpan. "+(verified&&commission>0?"Komisi dibuat dengan status pending.":"Komisi belum dibuat karena belum diverifikasi atau nilai belum diisi."));await loadAll();}catch(err){await handleError("saleMsg",err);}finally{b.disabled=false;}});
 $("commissionRows").addEventListener("click",async e=>{const b=e.target.closest("[data-save-commission]");if(!b)return;const id=b.dataset.saveCommission,status=document.querySelector('[data-cstatus="'+id+'"]').value;b.disabled=true;try{const {error}=await db.from("commissions").update({status}).eq("id",id);if(error)throw error;await loadAll();}catch(err){alert("Gagal memperbarui komisi: "+err.message);}finally{b.disabled=false;}});
-$("publicationForm").addEventListener("submit",async e=>{e.preventDefault();const b=e.currentTarget.querySelector("button");b.disabled=true;try{const d=Object.fromEntries(new FormData(e.currentTarget));const payload={video_id:d.video_id,platform:d.platform,post_url:d.post_url||null,status:d.status,published_at:d.status==="published"?new Date().toISOString():null};const {error}=await db.from("publications").insert(payload);if(error)throw error;e.currentTarget.reset();msg("pubMsg","Data publikasi berhasil disimpan.");await loadAll();}catch(err){await handleError("pubMsg",err);}finally{b.disabled=false;}});
+$("publicationForm").addEventListener("submit",async e=>{
+ e.preventDefault();
+ const form=e.currentTarget,b=form.querySelector("button");
+ const d=Object.fromEntries(new FormData(form));
+ const postUrl=String(d.post_url||"").trim();
+ if(d.status==="published"&&!postUrl){msg("pubMsg","Link video yang sudah tayang wajib diisi.",true);return;}
+ if(postUrl){
+   let parsed;
+   try{parsed=new URL(postUrl);}catch{msg("pubMsg","Format link publikasi tidak valid.",true);return;}
+   const host=parsed.hostname.toLowerCase();
+   const valid=d.platform==="tiktok"
+     ? (host==="tiktok.com"||host.endsWith(".tiktok.com"))
+     : (host==="facebook.com"||host.endsWith(".facebook.com")||host==="fb.watch");
+   if(!valid){msg("pubMsg",d.platform==="tiktok"?"Untuk TikTok, masukkan link dari tiktok.com.":"Untuk Facebook, masukkan link dari facebook.com atau fb.watch.",true);return;}
+ }
+ b.disabled=true;b.textContent="Menyimpan link...";
+ try{
+   const payload={
+     video_id:d.video_id,
+     platform:d.platform,
+     post_url:postUrl||null,
+     status:d.status,
+     published_at:d.status==="published"?new Date().toISOString():null
+   };
+   const {error}=await db.from("publications").upsert(payload,{onConflict:"video_id,platform"});
+   if(error)throw error;
+   form.reset();
+   msg("pubMsg","Link "+(d.platform==="tiktok"?"TikTok":"Facebook")+" berhasil tersimpan. Link langsung muncul pada dashboard creator pemilik video.");
+   await loadAll();
+   setPage("publications");
+ }catch(err){await handleError("pubMsg",err);}
+ finally{b.disabled=false;b.textContent="Simpan link ke dashboard";}
+});
 (async()=>{const {data:{session}}=await db.auth.getSession();if(session?.user){state.user=session.user;if(guard()){try{startApplicationNotifications();await loadAll();setPage("overview");}catch(err){$("authGate").classList.remove("hidden");$("adminShell").classList.add("hidden");msg("authMsg",err.message,true);}}else{await db.auth.signOut();state.user=null;}}})();
 db.auth.onAuthStateChange((_event,session)=>{state.user=session?.user||null;if(state.user?.app_metadata?.role==="admin")guard();});
 })();
