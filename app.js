@@ -131,6 +131,14 @@
       if (commissions.error) throw commissions.error;
       const videoRows = videos.data || [];
       const commissionRows = commissions.data || [];
+      const publicationResult = videoRows.length
+        ? await db.from("publications")
+            .select("id,video_id,platform,post_url,published_at,status")
+            .in("video_id",videoRows.map(v=>v.id))
+            .order("published_at",{ascending:false})
+        : {data:[],error:null};
+      if (publicationResult.error) throw publicationResult.error;
+      const publicationRows = publicationResult.data || [];
       const paid = commissionRows.filter(x=>x.status==="paid").reduce((a,x)=>a+Number(x.amount||0),0);
       const total = commissionRows.reduce((a,x)=>a+Number(x.amount||0),0);
       const pub = videoRows.filter(x=>x.status==="sudah_tayang").length;
@@ -155,6 +163,37 @@
           body.appendChild(tr);
         }
       }
+      const publicationBody = byId("creatorPublicationRows");
+      if (publicationBody) {
+        publicationBody.replaceChildren();
+        if (!publicationRows.length) {
+          const tr=document.createElement("tr"),td=document.createElement("td");
+          td.colSpan=5;td.textContent="Belum ada link publikasi untuk video Anda.";
+          tr.appendChild(td);publicationBody.appendChild(tr);
+        } else {
+          const videoLookup=new Map(videoRows.map(v=>[v.id,v]));
+          for (const publication of publicationRows) {
+            const tr=document.createElement("tr");
+            safeCell(tr,videoLookup.get(publication.video_id)?.title||"Video");
+            safeCell(tr,publication.platform==="tiktok"?"TikTok":publication.platform==="facebook"?"Facebook":publication.platform);
+            safeCell(tr,publication.status);
+            safeCell(tr,publication.published_at?new Date(publication.published_at).toLocaleString("id-ID"):"—");
+            const td=document.createElement("td");
+            if(publication.post_url){
+              const link=document.createElement("a");
+              link.href=publication.post_url;
+              link.target="_blank";
+              link.rel="noopener noreferrer";
+              link.textContent="Lihat video";
+              link.className="back";
+              td.appendChild(link);
+            } else td.textContent="Link belum tersedia";
+            tr.appendChild(td);
+            publicationBody.appendChild(tr);
+          }
+        }
+      }
+
       const earningsBody = document.querySelector("#earnings .table-wrap tbody");
       if (earningsBody) earningsBody.replaceChildren();
       const earningsStats = document.querySelectorAll("#earnings .stats .stat strong");
