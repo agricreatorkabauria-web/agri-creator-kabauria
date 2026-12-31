@@ -1,0 +1,4 @@
+project_id = "glqvogbslefynoyamqxt"
+
+[functions.creator-auth]
+verify_jwt = false
