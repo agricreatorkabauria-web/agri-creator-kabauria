@@ -109,6 +109,15 @@ function startApplicationNotifications(){
   })
   .subscribe(status=>{if(status==="CHANNEL_ERROR")console.error("Notifikasi realtime creator gagal tersambung.");});
 }
+async function edgeErrorMessage(error){
+ try{
+  if(error?.context&&typeof error.context.clone==="function"){
+   const body=await error.context.clone().json();
+   if(body?.error)return body.error;
+  }
+ }catch{}
+ return error?.message||"Permintaan tidak dapat diproses.";
+}
 async function handleError(id,error){console.error(error);msg(id,error.message||String(error),true);}
 $("loginForm").addEventListener("submit",async e=>{e.preventDefault();const b=e.currentTarget.querySelector("button");b.disabled=true;b.textContent="Memeriksa akun...";try{const d=Object.fromEntries(new FormData(e.currentTarget));const {data,error}=await db.auth.signInWithPassword({email:d.email,password:d.password});if(error)throw error;state.user=data.user;if(!guard()){await db.auth.signOut();state.user=null;return;}startApplicationNotifications();await loadAll();setPage("overview");}catch(err){msg("authMsg",err.message,true);}finally{b.disabled=false;b.textContent="Masuk ke panel admin";}});
 $("logoutBtn").addEventListener("click",async()=>{if(adminNotificationChannel){await db.removeChannel(adminNotificationChannel);adminNotificationChannel=null;}await db.auth.signOut();state.user=null;state.creators=[];state.applications=[];state.videos=[];state.products=[];state.sales=[];state.commissions=[];state.publications=[];$("adminShell").classList.add("hidden");$("authGate").classList.remove("hidden");$("loginForm").reset();msg("authMsg","Anda sudah keluar.");});
@@ -127,11 +136,13 @@ $("applicationRows").addEventListener("click",async e=>{
    if(!confirm("Setujui pendaftaran "+app.full_name+"? Sistem akan membuat ID Creator unik."))return;
    approve.disabled=true;
    try{
-     const {data,error}=await db.rpc("approve_creator_application",{p_application_id:id});
-     if(error)throw error;
-     const result=Array.isArray(data)?data[0]:data;
+     const {data,error}=await db.functions.invoke("creator-auth",{
+       body:{action:"approve_application",application_id:id}
+     });
+     if(error)throw new Error(await edgeErrorMessage(error));
+     if(!data?.ok)throw new Error(data?.error||"Persetujuan creator gagal.");
      await loadAll();
-     msg("applicationMsg","Pendaftaran disetujui. ID Creator: "+(result?.out_creator_code||"berhasil dibuat"));
+     msg("applicationMsg","Pendaftaran disetujui. ID Creator: "+(data.creator?.creator_code||"berhasil dibuat")+". Akun login creator sudah disiapkan.");
      setPage("applications");
    }catch(err){await handleError("applicationMsg",err);}
    finally{approve.disabled=false;}
