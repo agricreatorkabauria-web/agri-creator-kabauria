@@ -51,3 +51,7 @@ The `creator-auth` Edge Function is deployed to Supabase; its source is tracked 
 Before real OTP messages can be sent, open Supabase Dashboard > Authentication > Sign In / Providers > Phone, enable phone sign-in, and configure a Twilio provider. Supabase supports WhatsApp delivery only with Twilio or Twilio Verify. Twilio Verify is the simpler route for WhatsApp OTP; alternatively Twilio Programmable Messaging requires a WhatsApp sender and approved Content Template. Add provider credentials only in Supabase Auth settings, never in this repository.
 
 The browser verifies the six-digit code with Supabase Auth using the phone OTP verification flow. The Edge Function provisions a phone Auth account at admin approval and only sends OTP when the ID + phone pair matches an active creator. OTP requests are rate-limited and failed/mismatched attempts are recorded without exposing creator records.
+
+## WhatsApp number uniqueness
+
+Creator registration accepts one unique Indonesian WhatsApp number per creator. Phone numbers are normalized before saving, so `0812...` and `+62812...` are treated as the same number. A number used by an active creator or by a pending/approved application is rejected with a clear duplicate-number message. A rejected application may reapply using the same number.
