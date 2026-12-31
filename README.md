@@ -40,6 +40,6 @@ The admin portal currently supports creator status review, video review/status u
 
 Public creator registration asks only for full name and phone number. Submissions are inserted into `public.creator_applications` with pending status. Only admins can read and process applications. New applications appear in the admin portal through Supabase Realtime.
 
-Approving an application calls the `approve_creator_application` database function. It atomically creates an active creator row with a unique `AGC-000001`-style ID and marks the application approved. Rejection does not create a creator record. The public form cannot set its own status, creator ID, or admin notes.
+Approving an application calls the `approve_creator_application` database function. It atomically creates an active creator row with a unique `AGK-12345`-style random five-digit ID and marks the application approved. Rejection does not create a creator record. The public form cannot set its own status, creator ID, or admin notes.
 
-A creator ID is an internal identifier and is not, by itself, a creator login credential. Creator account/session linking and creator-side submission history are a separate next step.
+Each approved creator receives a unique random ID in the format `AGK-` plus five digits (for example `AGK-28640`). Admins can search the creator register by ID, name, or phone and use the copy-ID button to share the ID again if a creator forgets it. The ID is an identifier, not a login credential. The agreed next login flow is ID + registered phone with WhatsApp OTP; provider setup and creator account/session linking are still a separate next step.
