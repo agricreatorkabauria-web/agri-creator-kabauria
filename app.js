@@ -219,7 +219,11 @@
     document.querySelectorAll('.nav button[data-page="admin"]').forEach(b=>b.style.display=currentUser?.app_metadata?.role==="admin"?"block":"none");
   }
 
-  document.querySelectorAll(".nav button").forEach(b => b.addEventListener("click",()=>{if(b.dataset.page==="admin"){window.location.href="./admin/";return;}window.showPage(b.dataset.page);}));
+  document.querySelectorAll(".nav button").forEach(b => b.addEventListener("click",()=>{
+    if(b.dataset.page==="admin"){window.location.href="./admin/";return;}
+    window.showPage(b.dataset.page);
+    if(b.dataset.page==="videos" && currentUser) refreshDashboard();
+  }));
 
   byId("registerForm").addEventListener("submit", async (e) => {
     e.preventDefault();
