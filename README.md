@@ -25,3 +25,13 @@ URL: `https://glqvogbslefynoyamqxt.supabase.co`
 Only the publishable key is used in browser code. Do not add a service_role or secret key to this repository.
 
 When enabling email confirmations, add the deployed GitHub Pages URL to Supabase Auth > URL Configuration > Redirect URLs.
+
+## Admin portal
+
+Admin URL after Pages deploy: `https://agricreatorkabauria-web.github.io/agri-creator-kabauria/admin/`.
+
+The admin portal requires an authenticated Supabase user whose trusted `app_metadata` contains `{"role":"admin"}`. This claim is read-only from the browser and is also checked by database RLS policies. Do not grant admin using `user_metadata`, and never put a service-role or secret key in this repository.
+
+Create the admin account in Supabase Auth, then assign `role=admin` to that specific Auth user from a trusted server-side/admin context. After the role update, sign out and sign in again so the browser receives a refreshed token.
+
+The admin portal currently supports creator status review, video review/status updates, product management, manually verified sale and commission entry, commission status updates, and publication records. Sales without verified attribution must not be assigned to a creator/video.
