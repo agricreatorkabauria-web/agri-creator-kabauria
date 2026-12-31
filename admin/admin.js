@@ -23,9 +23,9 @@ async function loadAll(){
  db.from("creator_applications").select("id,full_name,phone,status,creator_id,admin_notes,first_video_filename,first_video_mime_type,first_video_size,terms_accepted,terms_version,terms_accepted_at,created_at,reviewed_at").order("created_at",{ascending:false}),
  db.from("videos").select("id,creator_id,title,description,original_filename,mime_type,file_size,storage_provider,storage_url,status,admin_notes,created_at").order("created_at",{ascending:false}),
  db.from("products").select("id,name,category,platform,affiliate_url,commission_basis,is_active,created_at").order("created_at",{ascending:false}),
- db.from("affiliate_sales").select("id,creator_id,video_id,product_id,platform,external_order_ref,sale_amount,verified,sold_at,created_at").order("created_at",{ascending:false}),
+ db.from("affiliate_sales").select("id,publication_id,creator_id,video_id,product_id,platform,external_order_ref,sale_amount,verified,sold_at,created_at").order("created_at",{ascending:false}),
  db.from("commissions").select("id,sale_id,creator_id,amount,status,created_at").order("created_at",{ascending:false}),
- db.from("publications").select("id,video_id,platform,post_url,published_at,status,created_at").order("created_at",{ascending:false})
+ db.from("publications").select("id,video_id,platform,tracking_code,post_url,published_at,status,created_at").order("created_at",{ascending:false})
  ]);
  for(const [r,n] of [[c,"creator"],[a,"permohonan creator"],[v,"video"],[p,"produk"],[s,"penjualan"],[k,"komisi"],[pu,"publikasi"]])if(r.error)throw new Error("Gagal memuat "+n+": "+r.error.message);
  state.creators=c.data||[];state.applications=a.data||[];state.videos=v.data||[];state.products=p.data||[];state.sales=s.data||[];state.commissions=k.data||[];state.publications=pu.data||[];
@@ -101,16 +101,38 @@ function renderVideos(){
 }
 function productFromDescription(d){const m=(d||"").match(/Produk:\s*([^\n]+)/);return m?m[1]:"";}
 function renderProducts(){const body=$("productRows");body.innerHTML="";state.products.forEach(p=>{const tr=document.createElement("tr");tr.innerHTML='<td><b>'+esc(p.name)+'</b><br><small class="muted">'+esc(p.category||"")+'</small></td><td>'+esc(p.platform)+'</td><td>'+pill(p.is_active?"active":"nonaktif")+'</td><td><button class="btn light" data-toggle-product="'+p.id+'">'+(p.is_active?"Nonaktifkan":"Aktifkan")+'</button></td>';body.appendChild(tr);});if(!body.children.length)rowEmpty("productRows",4);}
-function renderSales(){const body=$("saleRows");body.innerHTML="";state.sales.forEach(s=>{const tr=document.createElement("tr");tr.innerHTML='<td>'+esc(s.external_order_ref||"—")+'</td><td>'+esc(creatorName(s.creator_id))+'</td><td>'+esc(s.platform)+'</td><td>'+money(s.sale_amount)+'</td><td>'+pill(s.verified?"verified":"pending")+'</td><td>'+date(s.sold_at||s.created_at)+'</td>';body.appendChild(tr);});if(!body.children.length)rowEmpty("saleRows",6);}
+function renderSales(){const body=$("saleRows");body.innerHTML="";state.sales.forEach(s=>{const pub=state.publications.find(p=>p.id===s.publication_id);const tr=document.createElement("tr");tr.innerHTML='<td>'+esc(s.external_order_ref||"—")+'</td><td>'+esc(pub?.tracking_code||"Manual / tanpa kode")+'</td><td>'+esc(creatorName(s.creator_id))+'</td><td>'+esc(s.platform)+'</td><td>'+money(s.sale_amount)+'</td><td>'+pill(s.verified?"verified":"pending")+'</td><td>'+date(s.sold_at||s.created_at)+'</td>';body.appendChild(tr);});if(!body.children.length)rowEmpty("saleRows",7);}
 function renderCommissions(){const body=$("commissionRows");body.innerHTML="";const sts=["pending","approved","paid","cancelled"];state.commissions.forEach(c=>{const tr=document.createElement("tr");tr.innerHTML='<td>'+esc(creatorName(c.creator_id))+'</td><td>'+money(c.amount)+'</td><td>'+pill(c.status)+'</td><td>'+date(c.created_at)+'</td><td><select data-cstatus="'+c.id+'">'+sts.map(s=>'<option value="'+s+'">'+s+'</option>').join("")+'</select> <button class="btn light" data-save-commission="'+c.id+'">Simpan</button></td>';tr.querySelector("select").value=c.status;body.appendChild(tr);});if(!body.children.length)rowEmpty("commissionRows",5);}
-function renderPublications(){const body=$("publicationRows");body.innerHTML="";state.publications.forEach(p=>{const tr=document.createElement("tr"),link=p.post_url?'<a class="back" href="'+esc(p.post_url)+'" target="_blank" rel="noopener noreferrer">Buka</a>':"—";tr.innerHTML='<td>'+esc(videoTitle(p.video_id))+'</td><td>'+esc(p.platform)+'</td><td>'+pill(p.status)+'</td><td>'+date(p.published_at||p.created_at)+'</td><td>'+link+'</td>';body.appendChild(tr);});if(!body.children.length)rowEmpty("publicationRows",5);}
+function renderPublications(){const body=$("publicationRows");body.innerHTML="";state.publications.forEach(p=>{const v=state.videos.find(x=>x.id===p.video_id);const tr=document.createElement("tr"),link=p.post_url?'<a class="back" href="'+esc(p.post_url)+'" target="_blank" rel="noopener noreferrer">Buka</a>':"—";const code='<b>'+esc(p.tracking_code||"—")+'</b> <button class="btn light" style="padding:5px 7px" data-copy-tracking="'+esc(p.id)+'">Salin</button>';tr.innerHTML='<td>'+code+'</td><td>'+esc(videoTitle(p.video_id))+'</td><td>'+esc(v?creatorName(v.creator_id):"—")+'</td><td>'+esc(p.platform)+'</td><td>'+pill(p.status)+'</td><td>'+date(p.published_at||p.created_at)+'</td><td>'+link+'</td>';body.appendChild(tr);});if(!body.children.length)rowEmpty("publicationRows",7);}
 function fillSelects(){
  $("saleCreator").innerHTML=options(state.creators,"id",c=>c.display_name+" — "+(c.contact_phone||"tanpa kontak"),"Pilih creator");
  $("saleProduct").innerHTML=options(state.products.filter(p=>p.is_active),"id",p=>p.name,"Pilih produk");
  $("pubVideo").innerHTML=options(state.videos,"id",v=>v.title+" — "+creatorName(v.creator_id),"Pilih video");
+ $("salePublication").innerHTML=options(state.publications.filter(p=>p.status==="published"),"id",p=>{const v=state.videos.find(x=>x.id===p.video_id);return (p.tracking_code||"Tanpa kode")+" — "+(v?.title||"Video")+" / "+(v?creatorName(v.creator_id):"Creator");},"Pilih kode publikasi");
  updateVideoChoices();
+ updateSaleAttribution();
 }
 function updateVideoChoices(){const id=$("saleCreator").value;const items=state.videos.filter(v=>!id||v.creator_id===id);$("saleVideo").innerHTML='<option value="">Tidak diketahui / tidak ada atribusi video</option>'+items.map(v=>'<option value="'+esc(v.id)+'">'+esc(v.title)+'</option>').join("");}
+function updateSaleAttribution(){
+ const publicationId=$("salePublication").value;
+ const publication=state.publications.find(p=>p.id===publicationId);
+ if(publication){
+  const video=state.videos.find(v=>v.id===publication.video_id);
+  if(video){
+   $("saleCreator").value=video.creator_id;
+   $("saleCreator").disabled=true;
+   updateVideoChoices();
+   $("saleVideo").value=video.id;
+   $("saleVideo").disabled=true;
+   msg("saleAttributionMsg","Kode "+publication.tracking_code+" mengunci creator dan video sesuai publikasi: "+creatorName(video.creator_id)+" — "+video.title+".");
+   return;
+  }
+ }
+ $("saleCreator").disabled=false;
+ $("saleVideo").disabled=false;
+ updateVideoChoices();
+ msg("saleAttributionMsg","Tanpa kode publikasi, creator/video dipilih manual dan harus cocok dengan laporan transaksi.");
+}
 function startApplicationNotifications(){
  if(adminNotificationChannel)return;
  adminNotificationChannel=db.channel("admin-creator-application-notifications")
@@ -138,7 +160,7 @@ document.querySelectorAll(".nav button").forEach(b=>b.addEventListener("click",(
 $("goApplications").addEventListener("click",()=>setPage("applications"));
 $("openNewApplications").addEventListener("click",()=>{$("applicationLiveToast").classList.add("hidden");setPage("applications");});
 $("refreshApplications").addEventListener("click",async()=>{const b=$("refreshApplications");b.disabled=true;try{await loadAll();msg("applicationMsg","Daftar permohonan diperbarui.");}catch(err){await handleError("applicationMsg",err);}finally{b.disabled=false;}});
-$("creatorSearch").addEventListener("input",renderCreators);$("videoSearch").addEventListener("input",renderVideos);$("saleCreator").addEventListener("change",updateVideoChoices);
+$("creatorSearch").addEventListener("input",renderCreators);$("videoSearch").addEventListener("input",renderVideos);$("saleCreator").addEventListener("change",updateVideoChoices);$("salePublication").addEventListener("change",updateSaleAttribution);
 $("applicationRows").addEventListener("click",async e=>{
  const approve=e.target.closest("[data-app-approve]");
  const reject=e.target.closest("[data-app-reject]");
@@ -196,8 +218,9 @@ $("creatorRows").addEventListener("click",async e=>{
 $("videoRows").addEventListener("click",async e=>{const b=e.target.closest("[data-save-video]");if(!b)return;const id=b.dataset.saveVideo,status=document.querySelector('[data-vstatus="'+id+'"]').value,admin_notes=document.querySelector('[data-vnote="'+id+'"]').value;b.disabled=true;try{const {error}=await db.from("videos").update({status,admin_notes,updated_at:new Date().toISOString()}).eq("id",id);if(error)throw error;await loadAll();}catch(err){alert("Gagal menyimpan video: "+err.message);}finally{b.disabled=false;}});
 $("productForm").addEventListener("submit",async e=>{e.preventDefault();const b=e.currentTarget.querySelector("button");b.disabled=true;try{const d=Object.fromEntries(new FormData(e.currentTarget));const payload={name:d.name,category:d.category||null,platform:d.platform,affiliate_url:d.affiliate_url||null,description:d.description||null,commission_basis:d.commission_basis?Number(d.commission_basis):null,is_active:true};const {error}=await db.from("products").insert(payload);if(error)throw error;e.currentTarget.reset();msg("productMsg","Produk berhasil disimpan.");await loadAll();}catch(err){await handleError("productMsg",err);}finally{b.disabled=false;}});
 $("productRows").addEventListener("click",async e=>{const b=e.target.closest("[data-toggle-product]");if(!b)return;const p=state.products.find(x=>x.id===b.dataset.toggleProduct);if(!p)return;b.disabled=true;try{const {error}=await db.from("products").update({is_active:!p.is_active}).eq("id",p.id);if(error)throw error;await loadAll();}catch(err){alert("Gagal mengubah produk: "+err.message);}finally{b.disabled=false;}});
-$("saleForm").addEventListener("submit",async e=>{e.preventDefault();const b=e.currentTarget.querySelector("button");b.disabled=true;try{const d=Object.fromEntries(new FormData(e.currentTarget));const verified=e.currentTarget.elements.verified.checked;const amount=Number(d.sale_amount);const commission=Number(d.commission_amount||0);if(!verified&&commission>0)throw new Error("Komisi tidak boleh dibuat sebelum penjualan diverifikasi.");const sale={creator_id:d.creator_id,video_id:d.video_id||null,product_id:d.product_id||null,platform:d.platform,external_order_ref:d.external_order_ref||null,sale_amount:amount,verified,sold_at:d.sold_at?new Date(d.sold_at+"T12:00:00").toISOString():null};const {data,error}=await db.from("affiliate_sales").insert(sale).select("id").single();if(error)throw error;if(verified&&commission>0){const {error:ce}=await db.from("commissions").insert({sale_id:data.id,creator_id:d.creator_id,amount:commission,status:"pending"});if(ce)throw new Error("Penjualan tersimpan, tetapi komisi gagal dibuat: "+ce.message);}e.currentTarget.reset();msg("saleMsg","Penjualan tersimpan. "+(verified&&commission>0?"Komisi dibuat dengan status pending.":"Komisi belum dibuat karena belum diverifikasi atau nilai belum diisi."));await loadAll();}catch(err){await handleError("saleMsg",err);}finally{b.disabled=false;}});
+$("saleForm").addEventListener("submit",async e=>{e.preventDefault();const b=e.currentTarget.querySelector("button");b.disabled=true;try{const d=Object.fromEntries(new FormData(e.currentTarget));const publication=state.publications.find(p=>p.id===d.publication_id);if(d.publication_id&&!publication)throw new Error("Kode publikasi tidak ditemukan. Muat ulang halaman.");const publicationVideo=publication?state.videos.find(v=>v.id===publication.video_id):null;if(publication&&!publicationVideo)throw new Error("Video pemilik publikasi tidak ditemukan.");const creatorId=publication?publicationVideo.creator_id:d.creator_id;const videoId=publication?publicationVideo.id:(d.video_id||null);if(!creatorId)throw new Error("Pilih creator atau kode publikasi terlebih dahulu.");const verified=e.currentTarget.elements.verified.checked;const amount=Number(d.sale_amount);const commission=Number(d.commission_amount||0);if(!verified&&commission>0)throw new Error("Komisi tidak boleh dibuat sebelum penjualan diverifikasi.");const sale={publication_id:publication?.id||null,creator_id:creatorId,video_id:videoId,product_id:d.product_id||null,platform:d.platform,external_order_ref:d.external_order_ref||null,sale_amount:amount,verified,sold_at:d.sold_at?new Date(d.sold_at+"T12:00:00").toISOString():null};const {data,error}=await db.from("affiliate_sales").insert(sale).select("id").single();if(error)throw error;if(verified&&commission>0){const {error:ce}=await db.from("commissions").insert({sale_id:data.id,creator_id:creatorId,amount:commission,status:"pending"});if(ce)throw new Error("Penjualan tersimpan, tetapi komisi gagal dibuat: "+ce.message);}e.currentTarget.reset();updateSaleAttribution();msg("saleMsg","Penjualan tersimpan ke "+(publication?publication.tracking_code:creatorName(creatorId))+". "+(verified&&commission>0?"Komisi dibuat dengan status pending.":"Komisi belum dibuat karena belum diverifikasi atau nilai belum diisi."));await loadAll();}catch(err){await handleError("saleMsg",err);}finally{b.disabled=false;}});
 $("commissionRows").addEventListener("click",async e=>{const b=e.target.closest("[data-save-commission]");if(!b)return;const id=b.dataset.saveCommission,status=document.querySelector('[data-cstatus="'+id+'"]').value;b.disabled=true;try{const {error}=await db.from("commissions").update({status}).eq("id",id);if(error)throw error;await loadAll();}catch(err){alert("Gagal memperbarui komisi: "+err.message);}finally{b.disabled=false;}});
+$("publicationRows").addEventListener("click",async e=>{const b=e.target.closest("[data-copy-tracking]");if(!b)return;const p=state.publications.find(x=>x.id===b.dataset.copyTracking);if(!p?.tracking_code)return;try{await navigator.clipboard.writeText(p.tracking_code);b.textContent="Tersalin";setTimeout(()=>{b.textContent="Salin";},1400);}catch(err){prompt("Salin kode tracking publikasi ini:",p.tracking_code);}});
 $("publicationForm").addEventListener("submit",async e=>{
  e.preventDefault();
  const form=e.currentTarget,b=form.querySelector("button");
@@ -222,10 +245,10 @@ $("publicationForm").addEventListener("submit",async e=>{
      status:d.status,
      published_at:d.status==="published"?new Date().toISOString():null
    };
-   const {error}=await db.from("publications").upsert(payload,{onConflict:"video_id,platform"});
+   const {data:savedPublication,error}=await db.from("publications").upsert(payload,{onConflict:"video_id,platform"}).select("id,tracking_code").single();
    if(error)throw error;
    form.reset();
-   msg("pubMsg","Link "+(d.platform==="tiktok"?"TikTok":"Facebook")+" berhasil tersimpan. Link langsung muncul pada dashboard creator pemilik video.");
+   msg("pubMsg","Publikasi "+(d.platform==="tiktok"?"TikTok":"Facebook")+" berhasil tersimpan. Kode tracking: "+savedPublication.tracking_code+". Gunakan kode ini saat mencocokkan laporan penjualan.");
    await loadAll();
    setPage("publications");
  }catch(err){await handleError("pubMsg",err);}
