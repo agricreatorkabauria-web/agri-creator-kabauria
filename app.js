@@ -99,7 +99,7 @@
         for (const v of videoRows) {
           const tr=document.createElement("tr");
           safeCell(tr,v.title);
-          const productMatch = (v.description || "").match(/Produk:\\s*([^\\n]+)/);
+          const productMatch = (v.description || "").match(/Produk:\s*([^\n]+)/);
           safeCell(tr,productMatch ? productMatch[1] : "—");
           safeCell(tr,(v.created_at||"").slice(0,10));
           safeCell(tr,v.status);
