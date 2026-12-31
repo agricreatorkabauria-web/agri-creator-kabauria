@@ -132,7 +132,7 @@ function updateSaleAttribution(){
  msg("saleAttributionMsg","Tanpa kode produk publikasi, creator/video/produk dipilih manual dan wajib sesuai bukti laporan platform.");
 }
 function updatePublicationProductLink(){const product=state.products.find(x=>x.id===$("pubProductProduct").value);$("pubProductAffiliateUrl").value=product?.affiliate_url||"";}
-function updateCommissionPreview(){const gross=Number($("affiliateCommissionAmount").value||0),rate=Number(state.commissionSettings.creator_share_percent??55),creator=gross*rate/100,agk=gross-creator;$("commissionPreview").textContent="Dari komisi affiliate AGK "+money(gross)+": creator "+rate.toLocaleString("id-ID")+"% = "+money(creator)+"; bagian AGK "+(100-rate).toLocaleString("id-ID")+"% = "+money(agk)+". Perhitungan tersimpan otomatis saat komisi dibuat.";}
+function updateCommissionPreview(){const gross=Number($("affiliateCommissionAmount").value||0),rate=Number($("creatorSharePercent").value??state.commissionSettings.creator_share_percent??55),creator=gross*rate/100,agk=gross-creator;$("commissionPreview").textContent="Dari komisi affiliate AGK "+money(gross)+": creator "+rate.toLocaleString("id-ID")+"% = "+money(creator)+"; bagian AGK "+(100-rate).toLocaleString("id-ID")+"% = "+money(agk)+". Perhitungan tersimpan otomatis saat komisi dibuat.";}
 function startApplicationNotifications(){
  if(adminNotificationChannel)return;
  adminNotificationChannel=db.channel("admin-creator-application-notifications")
@@ -160,7 +160,7 @@ document.querySelectorAll(".nav button").forEach(b=>b.addEventListener("click",(
 $("goApplications").addEventListener("click",()=>setPage("applications"));
 $("openNewApplications").addEventListener("click",()=>{$("applicationLiveToast").classList.add("hidden");setPage("applications");});
 $("refreshApplications").addEventListener("click",async()=>{const b=$("refreshApplications");b.disabled=true;try{await loadAll();msg("applicationMsg","Daftar permohonan diperbarui.");}catch(err){await handleError("applicationMsg",err);}finally{b.disabled=false;}});
-$("creatorSearch").addEventListener("input",renderCreators);$("videoSearch").addEventListener("input",renderVideos);$("saleCreator").addEventListener("change",updateVideoChoices);$("salePublicationProduct").addEventListener("change",updateSaleAttribution);$("pubProductPublication").addEventListener("change",renderPublicationProducts);$("pubProductProduct").addEventListener("change",updatePublicationProductLink);$("affiliateCommissionAmount").addEventListener("input",updateCommissionPreview);$("creatorSharePercent").addEventListener("input",()=>{$("agkSharePercent").value=(100-Number($("creatorSharePercent").value||0)).toFixed(2)+"%";});
+$("creatorSearch").addEventListener("input",renderCreators);$("videoSearch").addEventListener("input",renderVideos);$("saleCreator").addEventListener("change",updateVideoChoices);$("salePublicationProduct").addEventListener("change",updateSaleAttribution);$("pubProductPublication").addEventListener("change",renderPublicationProducts);$("pubProductProduct").addEventListener("change",updatePublicationProductLink);$("affiliateCommissionAmount").addEventListener("input",updateCommissionPreview);$("creatorSharePercent").addEventListener("input",()=>{$("agkSharePercent").value=(100-Number($("creatorSharePercent").value||0)).toFixed(2)+"%";updateCommissionPreview();});
 $("applicationRows").addEventListener("click",async e=>{
  const approve=e.target.closest("[data-app-approve]");
  const reject=e.target.closest("[data-app-reject]");
