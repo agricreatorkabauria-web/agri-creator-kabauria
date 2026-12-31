@@ -62,15 +62,11 @@
       </div><div class="panel"><h3>Informasi penting</h3><div class="hint">Ketentuan pengelolaan konten dan komisi.</div><div class="notice">• Komisi dihitung dari penjualan yang terverifikasi dan dapat dihubungkan ke creator/video.<br>• Penjualan tanpa atribusi yang jelas tidak dibagikan secara perkiraan.<br>• Hak cipta video tetap milik creator. Penggunaan oleh platform mengikuti izin yang disepakati.<br>• Pembayaran direncanakan setiap bulan setelah rekonsiliasi.</div></div></div>
     </section>
     <section class="page" id="login"><div class="panel"><h3>Login creator</h3><p class="hint">Masuk untuk melihat video dan komisi Anda.</p><form id="loginForm" class="form-grid"><div class="field full"><label>Email</label><input required type="email" name="email" autocomplete="email" placeholder="nama@email.com"></div><div class="field full"><label>Password</label><input required type="password" name="password" autocomplete="current-password" placeholder="Password akun"></div><div class="field full"><button class="btn dark" type="submit">Masuk</button><div id="loginMsg" class="hint"></div></div></form><div class="hint">Belum punya akun? Pilih menu Pendaftaran Creator.</div></div></section>
-    <section class="page" id="register"><div class="panel"><h3>Formulir pendaftaran creator</h3><p class="hint">Isi informasi dasar agar admin dapat menghubungi Anda.</p><form id="registerForm" class="form-grid">
-      <div class="field"><label>Email</label><input required type="email" name="email" autocomplete="email" placeholder="nama@email.com"></div>
-      <div class="field"><label>Password (minimal 8 karakter)</label><input required type="password" name="password" minlength="8" autocomplete="new-password" placeholder="Buat password"></div>
-      <div class="field"><label>Nama lengkap</label><input required name="full_name" placeholder="Nama sesuai identitas"></div>
-      <div class="field"><label>Nomor WhatsApp</label><input required name="whatsapp" placeholder="08xxxxxxxxxx"></div>
-      <div class="field"><label>Username TikTok (opsional)</label><input name="tiktok_username" placeholder="@username"></div>
-      <div class="field"><label>Domisili</label><input name="city" placeholder="Kota / Kabupaten"></div>
-      <div class="field full"><label>Catatan untuk admin</label><textarea name="notes" placeholder="Ceritakan pengalaman atau minat Anda membuat konten"></textarea></div>
-      <div class="field full"><button class="btn dark" type="submit">Kirim pendaftaran</button><div id="registerMsg" class="hint"></div></div>
+    <section class="page" id="register"><div class="panel"><h3>Formulir pendaftaran creator</h3><p class="hint">Cukup isi nama dan nomor HP. Admin akan mengonfirmasi pendaftaran Anda.</p><form id="registerForm" class="form-grid">
+      <div class="field full"><label>Nama lengkap</label><input required name="full_name" minlength="2" maxlength="120" autocomplete="name" placeholder="Masukkan nama lengkap"></div>
+      <div class="field full"><label>Nomor HP / WhatsApp aktif</label><input required type="tel" name="phone" minlength="8" maxlength="24" autocomplete="tel" inputmode="tel" placeholder="Contoh: 08xxxxxxxxxx"></div>
+      <div class="field full"><div class="notice">Setelah mengirim pendaftaran, admin akan memeriksa data Anda. ID Creator dibuat otomatis setelah admin menyetujui pendaftaran.</div></div>
+      <div class="field full"><button class="btn dark" type="submit">Daftar sebagai Creator</button><div id="registerMsg" class="hint"></div></div>
     </form></div></section>
     <section class="page" id="submit"><div class="panel"><h3>Kirim video ke admin</h3><p class="hint">Isi detail video dan berikan akses file video kepada tim admin.</p><form id="videoForm" class="form-grid">
       <div class="field"><label>Judul / nama video</label><input required name="title" placeholder="Contoh: Review pupuk tanaman"></div>
