@@ -6,15 +6,15 @@ Creator affiliate portal prototype.
 Target: GitHub Pages. One-time setup required: open repository Settings > Pages, then set Build and deployment > Source to GitHub Actions. After that, the workflow deploys on pushes to main. Frontend uses Supabase JS v2 with a public publishable key. Row ownership and privileges are enforced by Supabase RLS.
 
 ## Implemented in this first build
-- Creator email/password signup and login.
-- Profile and creator record initialization after authentication.
-- Creator video submission via an externally hosted video link.
+- Public creator registration with name and phone only.
+- Admin approval provisions a phone Auth account and assigns a unique random `AGK-` plus five-digit Creator ID.
+- Creator login using Creator ID + registered phone + WhatsApp OTP (requires Twilio/Twilio Verify setup in Supabase).
+- Creator profile, externally hosted video-link submission, and creator-scoped video/commission history.
 - Creator-specific video and commission summary views.
 - Sign out and session restore.
 
 ## Not yet implemented
 - Cloudflare R2 direct uploads.
-- Admin tools and secure admin role provisioning.
 - TikTok Shop / Shopee affiliate reporting integrations and verified attribution pipeline.
 - Production payout workflow.
 
@@ -42,4 +42,12 @@ Public creator registration asks only for full name and phone number. Submission
 
 Approving an application calls the `approve_creator_application` database function. It atomically creates an active creator row with a unique `AGK-12345`-style random five-digit ID and marks the application approved. Rejection does not create a creator record. The public form cannot set its own status, creator ID, or admin notes.
 
-Each approved creator receives a unique random ID in the format `AGK-` plus five digits (for example `AGK-28640`). Admins can search the creator register by ID, name, or phone and use the copy-ID button to share the ID again if a creator forgets it. The ID is an identifier, not a login credential. The agreed next login flow is ID + registered phone with WhatsApp OTP; provider setup and creator account/session linking are still a separate next step.
+Each approved creator receives a unique random ID in the format `AGK-` plus five digits (for example `AGK-28640`). Admins can search the creator register by ID, name, or phone and use the copy-ID button to share the ID again if a creator forgets it. The ID is an identifier, not a login credential. Login flow: creator enters the issued `AGK-12345` ID and registered phone. The `creator-auth` Edge Function validates both values before requesting WhatsApp OTP. After OTP verification, the Supabase Auth account is already linked to that creator record by the admin approval process.
+
+## WhatsApp OTP provider setup
+
+The `creator-auth` Edge Function is deployed to Supabase; its source is tracked at `supabase/functions/creator-auth/index.ts`. It uses Supabase-injected backend keys only. Never copy a service-role or secret key into GitHub or browser code.
+
+Before real OTP messages can be sent, open Supabase Dashboard > Authentication > Sign In / Providers > Phone, enable phone sign-in, and configure a Twilio provider. Supabase supports WhatsApp delivery only with Twilio or Twilio Verify. Twilio Verify is the simpler route for WhatsApp OTP; alternatively Twilio Programmable Messaging requires a WhatsApp sender and approved Content Template. Add provider credentials only in Supabase Auth settings, never in this repository.
+
+The browser verifies the six-digit code with Supabase Auth using the phone OTP verification flow. The Edge Function provisions a phone Auth account at admin approval and only sends OTP when the ID + phone pair matches an active creator. OTP requests are rate-limited and failed/mismatched attempts are recorded without exposing creator records.
