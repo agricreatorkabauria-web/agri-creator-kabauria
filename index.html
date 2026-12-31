@@ -1,0 +1,90 @@
+<!doctype html>
+<html lang="id">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#164e35">
+  <title>AGRI CREATOR KABAURIA</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Manrope:wght@600;700;800&display=swap" rel="stylesheet">
+  <style>
+    :root{--green:#164e35;--green2:#216747;--lime:#c8e5a0;--ink:#17231c;--muted:#68756d;--line:#e5ebe5;--paper:#f6f8f4;--white:#fff}
+    *{box-sizing:border-box}body{margin:0;background:var(--paper);color:var(--ink);font-family:'DM Sans',sans-serif}
+    .shell{min-height:100vh;display:grid;grid-template-columns:255px 1fr}.side{background:var(--green);color:white;padding:28px 19px;display:flex;flex-direction:column}
+    .brand{display:flex;align-items:center;gap:11px;margin-bottom:42px}.logo{width:42px;height:42px;border-radius:13px;background:var(--lime);color:var(--green);display:grid;place-items:center;font-weight:800;font-size:20px}
+    .brand strong{font:800 15px Manrope,sans-serif;letter-spacing:.02em}.brand small{display:block;color:#c3d8c8;font-size:10px;letter-spacing:.13em;margin-top:2px}
+    .nav-label{font-size:10px;color:#9fbea9;letter-spacing:.16em;font-weight:700;margin:0 12px 12px}.nav{display:grid;gap:7px}
+    .nav button{border:0;background:transparent;color:#d8e7dc;text-align:left;padding:12px 13px;border-radius:10px;font:600 13px 'DM Sans';cursor:pointer}
+    .nav button.active,.nav button:hover{background:#ffffff1c;color:#fff}.side-foot{margin-top:auto;color:#b4cbbc;font-size:11px;line-height:1.7}
+    main{padding:30px 4.2vw 55px;max-width:1450px;width:100%;margin:auto}.top{display:flex;justify-content:space-between;align-items:center;gap:15px;margin-bottom:30px}
+    .eyebrow{color:var(--green2);font-size:11px;font-weight:700;letter-spacing:.15em;text-transform:uppercase}.top h1{font:800 clamp(22px,3vw,30px) Manrope;margin:7px 0 5px}.sub{color:var(--muted);font-size:13px}
+    .profile{display:flex;align-items:center;gap:10px;background:white;border:1px solid var(--line);padding:8px 12px;border-radius:14px;font-size:12px;font-weight:600}.avatar{width:32px;height:32px;border-radius:10px;background:#e8f2e2;color:var(--green);display:grid;place-items:center;font-weight:800}
+    .hero{background:linear-gradient(110deg,#174b34,#2d754e);border-radius:20px;padding:28px 30px;color:white;display:flex;align-items:center;justify-content:space-between;gap:20px;overflow:hidden;position:relative}
+    .hero:after{content:'🌱';position:absolute;font-size:130px;right:11%;opacity:.12;transform:rotate(-20deg)}.hero h2{font:800 22px Manrope;margin:5px 0 9px;position:relative;z-index:1}.hero p{margin:0;color:#d4e7d8;font-size:13px;max-width:520px;line-height:1.7;position:relative;z-index:1}
+    .btn{border:0;border-radius:11px;padding:12px 16px;background:var(--lime);color:var(--green);font:700 12px 'DM Sans';cursor:pointer;position:relative;z-index:2;white-space:nowrap}.btn.dark{background:var(--green);color:white}.btn.outline{background:white;border:1px solid var(--line);color:var(--ink)}
+    .stats{display:grid;grid-template-columns:repeat(4,1fr);gap:14px;margin:20px 0}.stat,.panel{background:white;border:1px solid var(--line);border-radius:16px;padding:19px}.stat span{font-size:11px;color:var(--muted)}.stat strong{display:block;font:800 24px Manrope;margin-top:9px}.stat small{font-size:10px;color:#8a968e}
+    .cols{display:grid;grid-template-columns:1.35fr .9fr;gap:16px}.panel h3{font:800 15px Manrope;margin:0 0 5px}.panel .hint{font-size:11px;color:var(--muted);margin-bottom:17px}
+    .task{display:flex;align-items:center;gap:12px;padding:13px 0;border-top:1px solid var(--line)}.task-icon{width:38px;height:38px;border-radius:12px;background:#edf5e8;display:grid;place-items:center;font-size:17px}.task b{display:block;font-size:12px}.task small{color:var(--muted);font-size:10px}
+    .tag{margin-left:auto;background:#f3f5f2;color:#68756d;border-radius:20px;padding:6px 9px;font-size:10px;white-space:nowrap}.notice{background:#f5f8ef;border:1px solid #e2ebd4;border-radius:12px;padding:13px;font-size:11px;color:#52664e;line-height:1.7}
+    .page{display:none}.page.active{display:block}.form-grid{display:grid;grid-template-columns:1fr 1fr;gap:13px}.field{display:grid;gap:7px}.field.full{grid-column:1/-1}.field label{font-size:11px;font-weight:700;color:#526057}.field input,.field select,.field textarea{width:100%;border:1px solid var(--line);border-radius:10px;padding:12px;background:#fff;font:13px 'DM Sans';outline-color:#7aa786}.field textarea{min-height:90px;resize:vertical}
+    .upload{border:1.5px dashed #b7c9b8;background:#f8fbf5;border-radius:14px;padding:25px;text-align:center;color:var(--muted);font-size:12px}.upload strong{display:block;color:var(--green);margin:8px}
+    .table-wrap{overflow:auto}table{width:100%;border-collapse:collapse;font-size:11px}th,td{text-align:left;padding:13px 10px;border-bottom:1px solid var(--line);white-space:nowrap}th{color:var(--muted);font-weight:600}
+    .mobile-menu{display:none}
+    @media(max-width:850px){.shell{grid-template-columns:1fr}.side{padding:15px 17px}.brand{margin:0}.side{flex-direction:row;align-items:center;justify-content:space-between}.nav-label,.nav,.side-foot{display:none}main{padding:22px 16px 40px}.stats{grid-template-columns:repeat(2,1fr)}.cols{grid-template-columns:1fr}.top{align-items:flex-start}.profile{font-size:0}.profile .avatar{font-size:12px}.hero{padding:23px;align-items:flex-start;flex-direction:column}.form-grid{grid-template-columns:1fr}}
+  </style>
+</head>
+<body>
+<div class="shell">
+  <aside class="side">
+    <div class="brand"><div class="logo">A</div><div><strong>AGRI CREATOR</strong><small>KABAURIA PLATFORM</small></div></div>
+    <div><div class="nav-label">MENU UTAMA</div><nav class="nav">
+      <button class="active" data-page="home">⌂ &nbsp; Ringkasan</button>
+      <button data-page="register">＋ &nbsp; Pendaftaran Creator</button>
+      <button data-page="submit">▧ &nbsp; Kirim Video</button>
+      <button data-page="videos">▷ &nbsp; Video Saya</button>
+      <button data-page="earnings">◈ &nbsp; Komisi & Penghasilan</button>
+      <button data-page="admin">⚙ &nbsp; Panel Admin</button>
+    </nav></div>
+    <div class="side-foot">Platform Creator Affiliate<br>© 2026 AGRI CREATOR KABAURIA</div>
+  </aside>
+  <main>
+    <header class="top"><div><div class="eyebrow">Creator workspace</div><h1 id="pageTitle">Selamat datang, Creator!</h1><div class="sub">Kelola konten dan pantau perkembangan aktivitas Anda.</div></div><div class="profile"><div class="avatar">C</div> Mode Pratinjau</div></header>
+    <section class="page active" id="home">
+      <div class="hero"><div><div class="eyebrow" style="color:#cce7ae">AGRI CREATOR KABAURIA</div><h2>Konten Anda, peluang Anda.</h2><p>Rekam video produk pertanian, kirim ke tim admin, dan pantau status publikasi serta komisi dari satu tempat.</p></div><button class="btn" onclick="showPage('submit')">Kirim video sekarang →</button></div>
+      <div class="stats"><div class="stat"><span>Total video dikirim</span><strong>0</strong><small>Belum ada pengiriman</small></div><div class="stat"><span>Video dipublikasikan</span><strong>0</strong><small>Menunggu aktivitas</small></div><div class="stat"><span>Penjualan terverifikasi</span><strong>0</strong><small>Data akan tersinkron</small></div><div class="stat"><span>Komisi tersedia</span><strong>Rp0</strong><small>Belum ada komisi</small></div></div>
+      <div class="cols"><div class="panel"><h3>Alur kerja creator</h3><div class="hint">Creator cukup fokus membuat video. Admin mengelola proses selanjutnya.</div>
+        <div class="task"><div class="task-icon">👤</div><div><b>1. Daftar sebagai creator</b><small>Lengkapi data dan kontak yang bisa dihubungi.</small></div><span class="tag">Langkah awal</span></div>
+        <div class="task"><div class="task-icon">📹</div><div><b>2. Rekam dan kirim video</b><small>Gunakan arahan produk dari tim admin.</small></div><span class="tag">Creator</span></div>
+        <div class="task"><div class="task-icon">🛠️</div><div><b>3. Admin edit dan publikasi</b><small>Admin mengatur akun, caption, dan tautan affiliate.</small></div><span class="tag">Admin</span></div>
+        <div class="task"><div class="task-icon">💰</div><div><b>4. Komisi berdasarkan penjualan valid</b><small>Hanya transaksi yang dapat diatribusikan yang dihitung.</small></div><span class="tag">Transparan</span></div>
+      </div><div class="panel"><h3>Informasi penting</h3><div class="hint">Ketentuan pengelolaan konten dan komisi.</div><div class="notice">• Komisi dihitung dari penjualan yang terverifikasi dan dapat dihubungkan ke creator/video.<br>• Penjualan tanpa atribusi yang jelas tidak dibagikan secara perkiraan.<br>• Hak cipta video tetap milik creator. Penggunaan oleh platform mengikuti izin yang disepakati.<br>• Pembayaran direncanakan setiap bulan setelah rekonsiliasi.</div></div></div>
+    </section>
+    <section class="page" id="register"><div class="panel"><h3>Formulir pendaftaran creator</h3><p class="hint">Isi informasi dasar agar admin dapat menghubungi Anda.</p><form id="registerForm" class="form-grid">
+      <div class="field"><label>Nama lengkap</label><input required name="full_name" placeholder="Nama sesuai identitas"></div>
+      <div class="field"><label>Nomor WhatsApp</label><input required name="whatsapp" placeholder="08xxxxxxxxxx"></div>
+      <div class="field"><label>Username TikTok (opsional)</label><input name="tiktok_username" placeholder="@username"></div>
+      <div class="field"><label>Domisili</label><input name="city" placeholder="Kota / Kabupaten"></div>
+      <div class="field full"><label>Catatan untuk admin</label><textarea name="notes" placeholder="Ceritakan pengalaman atau minat Anda membuat konten"></textarea></div>
+      <div class="field full"><button class="btn dark" type="submit">Kirim pendaftaran</button><div id="registerMsg" class="hint"></div></div>
+    </form></div></section>
+    <section class="page" id="submit"><div class="panel"><h3>Kirim video ke admin</h3><p class="hint">Isi detail video dan berikan akses file video kepada tim admin.</p><form id="videoForm" class="form-grid">
+      <div class="field"><label>Judul / nama video</label><input required name="title" placeholder="Contoh: Review pupuk tanaman"></div>
+      <div class="field"><label>Produk</label><input name="product_name" placeholder="Nama produk"></div>
+      <div class="field full"><label>Link video (Google Drive atau tautan file)</label><input required type="url" name="video_link" placeholder="https://..."></div>
+      <div class="field full"><label>Catatan untuk editor</label><textarea name="notes" placeholder="Arahan, bagian penting, atau informasi tambahan"></textarea></div>
+      <div class="field full"><div class="notice">Fitur unggah langsung akan diaktifkan setelah penyimpanan Cloudflare R2 disiapkan. Untuk pratinjau ini, gunakan tautan file yang dapat diakses admin.</div><button class="btn dark" type="submit">Kirim data video</button><div id="videoMsg" class="hint"></div></div>
+    </form></div></section>
+    <section class="page" id="videos"><div class="panel"><h3>Video saya</h3><p class="hint">Daftar video dan tahapan pemeriksaannya.</p><div class="table-wrap"><table><thead><tr><th>Judul</th><th>Produk</th><th>Tanggal</th><th>Status</th></tr></thead><tbody id="videoRows"><tr><td colspan="4">Belum ada data. Silakan login setelah sistem autentikasi diaktifkan.</td></tr></tbody></table></div></div></section>
+    <section class="page" id="earnings"><div class="stats"><div class="stat"><span>Total komisi</span><strong>Rp0</strong></div><div class="stat"><span>Menunggu validasi</span><strong>Rp0</strong></div><div class="stat"><span>Siap dibayar</span><strong>Rp0</strong></div><div class="stat"><span>Sudah dibayar</span><strong>Rp0</strong></div></div><div class="panel"><h3>Riwayat komisi</h3><p class="hint">Komisi hanya berasal dari penjualan yang terverifikasi.</p><div class="notice">Data komisi belum tersedia. Riwayat akan muncul setelah transaksi affiliate terhubung dan diverifikasi admin.</div></div></section>
+    <section class="page" id="admin"><div class="panel"><h3>Panel admin</h3><p class="hint">Area pengelolaan internal AGRI CREATOR KABAURIA.</p><div class="notice">Dashboard admin akan menampilkan pendaftaran creator, antrean video, publikasi, penjualan terverifikasi, komisi, dan pembayaran. Akses admin wajib dilindungi role khusus dari Supabase; halaman ini masih berupa pratinjau dan belum mengizinkan tindakan admin.</div></div></section>
+  </main>
+</div>
+<script>
+  const titles={home:'Selamat datang, Creator!',register:'Pendaftaran Creator',submit:'Kirim Video',videos:'Video Saya',earnings:'Komisi & Penghasilan',admin:'Panel Admin'};
+  function showPage(name){document.querySelectorAll('.page').forEach(p=>p.classList.toggle('active',p.id===name));document.querySelectorAll('.nav button').forEach(b=>b.classList.toggle('active',b.dataset.page===name));document.getElementById('pageTitle').textContent=titles[name]||'AGRI CREATOR';window.scrollTo({top:0,behavior:'smooth'});}
+  document.querySelectorAll('.nav button').forEach(b=>b.addEventListener('click',()=>showPage(b.dataset.page)));
+  document.getElementById('registerForm').addEventListener('submit',e=>{e.preventDefault();document.getElementById('registerMsg').textContent='Pratinjau: koneksi pendaftaran belum diaktifkan. Data belum dikirim atau disimpan.';});
+  document.getElementById('videoForm').addEventListener('submit',e=>{e.preventDefault();document.getElementById('videoMsg').textContent='Pratinjau: pengiriman video belum tersambung ke database.';});
+</script>
+</body></html>
