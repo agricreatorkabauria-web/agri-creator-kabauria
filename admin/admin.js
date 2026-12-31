@@ -1,0 +1,94 @@
+/* AGRI CREATOR KABAURIA — admin-only browser panel */
+(() => {
+"use strict";
+const URL="https://glqvogbslefynoyamqxt.supabase.co";
+const KEY="sb_publishable_1_SvRDHwIAsM72oHEQC6nA_zo9FlX0d";
+const db=window.supabase.createClient(URL,KEY,{auth:{autoRefreshToken:true,persistSession:true,detectSessionInUrl:true}});
+const $=id=>document.getElementById(id);
+const state={user:null,creators:[],videos:[],products:[],sales:[],commissions:[],publications:[]};
+const pages={overview:"Ringkasan operasional",creators:"Manajemen creator",videos:"Antrean video",products:"Manajemen produk",sales:"Penjualan & komisi",publications:"Riwayat publikasi"};
+const money=n=>new Intl.NumberFormat("id-ID",{style:"currency",currency:"IDR",maximumFractionDigits:0}).format(Number(n||0));
+const date=s=>s?new Date(s).toLocaleDateString("id-ID"):"—";
+const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const msg=(id,text,error=false)=>{const el=$(id);if(el){el.textContent=text;el.style.color=error?"#a83232":"#68756d";}};
+const options=(items,value,label,empty)=>'<option value="">'+esc(empty||"Pilih")+'</option>'+items.map(x=>'<option value="'+esc(x[value])+'">'+esc(label(x))+'</option>').join("");
+function rowEmpty(id,cols,text="Belum ada data."){$(id).innerHTML='<tr><td colspan="'+cols+'" class="empty">'+esc(text)+'</td></tr>';}
+function pill(status){const c=["active","sudah_tayang","published","verified","approved","paid"].includes(status)?"good":["pending","menunggu_pemeriksaan","proses_editing","scheduled","draft","perlu_revisi"].includes(status)?"warn":["rejected","ditolak","suspended","failed","cancelled"].includes(status)?"bad":"";return '<span class="pill '+c+'">'+esc(status||"—")+'</span>';}
+function setPage(name){document.querySelectorAll(".page").forEach(p=>p.classList.toggle("active",p.id===name));document.querySelectorAll(".nav button").forEach(b=>b.classList.toggle("active",b.dataset.page===name));$("pageTitle").textContent=pages[name]||"Admin";window.scrollTo({top:0,behavior:"smooth"});}
+function guard(){if(!state.user){$("adminShell").classList.add("hidden");$("authGate").classList.remove("hidden");return false;}if(state.user.app_metadata?.role!=="admin"){$("adminShell").classList.add("hidden");$("authGate").classList.remove("hidden");msg("authMsg","Akun ini belum memiliki role admin. Minta pemilik proyek menetapkan app_metadata.role = admin.",true);return false;}$("authGate").classList.add("hidden");$("adminShell").classList.remove("hidden");$("adminEmail").textContent=state.user.email||"Admin";return true;}
+async function loadAll(){
+ const [c,v,p,s,k,pu]=await Promise.all([
+ db.from("creators").select("id,user_id,display_name,contact_phone,status,created_at").order("created_at",{ascending:false}),
+ db.from("videos").select("id,creator_id,title,description,storage_url,status,admin_notes,created_at").order("created_at",{ascending:false}),
+ db.from("products").select("id,name,category,platform,affiliate_url,commission_basis,is_active,created_at").order("created_at",{ascending:false}),
+ db.from("affiliate_sales").select("id,creator_id,video_id,product_id,platform,external_order_ref,sale_amount,verified,sold_at,created_at").order("created_at",{ascending:false}),
+ db.from("commissions").select("id,sale_id,creator_id,amount,status,created_at").order("created_at",{ascending:false}),
+ db.from("publications").select("id,video_id,platform,post_url,published_at,status,created_at").order("created_at",{ascending:false})
+ ]);
+ for(const [r,n] of [[c,"creator"],[v,"video"],[p,"produk"],[s,"penjualan"],[k,"komisi"],[pu,"publikasi"]])if(r.error)throw new Error("Gagal memuat "+n+": "+r.error.message);
+ state.creators=c.data||[];state.videos=v.data||[];state.products=p.data||[];state.sales=s.data||[];state.commissions=k.data||[];state.publications=pu.data||[];
+ renderAll();
+}
+function creatorName(id){return state.creators.find(x=>x.id===id)?.display_name||"Creator tidak ditemukan";}
+function videoTitle(id){return state.videos.find(x=>x.id===id)?.title||"—";}
+function productName(id){return state.products.find(x=>x.id===id)?.name||"—";}
+function renderAll(){renderOverview();renderCreators();renderVideos();renderProducts();renderSales();renderCommissions();renderPublications();fillSelects();}
+function renderOverview(){
+ $("mCreators").textContent=state.creators.length;
+ $("mVideos").textContent=state.videos.filter(x=>x.status==="menunggu_pemeriksaan").length;
+ $("mSales").textContent=state.sales.filter(x=>x.verified).length;
+ $("mCommission").textContent=money(state.commissions.filter(x=>["approved","paid"].includes(x.status)).reduce((a,x)=>a+Number(x.amount||0),0));
+ const rv=$("recentVideos");rv.innerHTML="";
+ state.videos.slice(0,6).forEach(v=>{const tr=document.createElement("tr");tr.innerHTML='<td>'+esc(v.title)+'</td><td>'+esc(creatorName(v.creator_id))+'</td><td>'+pill(v.status)+'</td>';rv.appendChild(tr);});
+ if(!rv.children.length)rowEmpty("recentVideos",3);
+ const rc=$("recentCreators");rc.innerHTML="";
+ state.creators.slice(0,6).forEach(c=>{const tr=document.createElement("tr");tr.innerHTML='<td>'+esc(c.display_name)+'</td><td>'+esc(c.contact_phone||"—")+'</td><td>'+pill(c.status)+'</td>';rc.appendChild(tr);});
+ if(!rc.children.length)rowEmpty("recentCreators",3);
+}
+function renderCreators(){
+ const term=($("creatorSearch").value||"").toLowerCase(),body=$("creatorRows");body.innerHTML="";
+ state.creators.filter(c=>(c.display_name+" "+(c.contact_phone||"")).toLowerCase().includes(term)).forEach(c=>{
+ const tr=document.createElement("tr");
+ tr.innerHTML='<td>'+esc(c.display_name)+'</td><td>'+esc(c.contact_phone||"—")+'</td><td>'+pill(c.status)+'</td><td>'+date(c.created_at)+'</td><td><select data-status="'+c.id+'"><option value="pending">pending</option><option value="active">active</option><option value="rejected">rejected</option><option value="suspended">suspended</option></select> <button class="btn light" data-save-creator="'+c.id+'">Simpan</button></td>';
+ tr.querySelector("select").value=c.status;body.appendChild(tr);
+ });
+ if(!body.children.length)rowEmpty("creatorRows",5);
+}
+function renderVideos(){
+ const term=($("videoSearch").value||"").toLowerCase(),body=$("videoRows");body.innerHTML="";
+ const sts=["menunggu_pemeriksaan","diterima","perlu_revisi","proses_editing","siap_tayang","sudah_tayang","ditolak"];
+ state.videos.filter(v=>(v.title+" "+creatorName(v.creator_id)).toLowerCase().includes(term)).forEach(v=>{
+ const tr=document.createElement("tr"),sel=sts.map(s=>'<option value="'+s+'">'+s+'</option>').join("");
+ const link=v.storage_url?'<a class="back" target="_blank" rel="noopener noreferrer" href="'+esc(v.storage_url)+'">Buka video</a>':'—';
+ tr.innerHTML='<td><b>'+esc(v.title)+'</b><br><small class="muted">'+esc(productFromDescription(v.description))+'</small></td><td>'+esc(creatorName(v.creator_id))+'</td><td>'+link+'</td><td><select data-vstatus="'+v.id+'">'+sel+'</select></td><td><input data-vnote="'+v.id+'" value="'+esc(v.admin_notes||"")+'" placeholder="Catatan admin"></td><td><button class="btn light" data-save-video="'+v.id+'">Simpan</button></td>';
+ tr.querySelector("select").value=v.status;body.appendChild(tr);
+ });
+ if(!body.children.length)rowEmpty("videoRows",6);
+}
+function productFromDescription(d){const m=(d||"").match(/Produk:\s*([^\n]+)/);return m?m[1]:"";}
+function renderProducts(){const body=$("productRows");body.innerHTML="";state.products.forEach(p=>{const tr=document.createElement("tr");tr.innerHTML='<td><b>'+esc(p.name)+'</b><br><small class="muted">'+esc(p.category||"")+'</small></td><td>'+esc(p.platform)+'</td><td>'+pill(p.is_active?"active":"nonaktif")+'</td><td><button class="btn light" data-toggle-product="'+p.id+'">'+(p.is_active?"Nonaktifkan":"Aktifkan")+'</button></td>';body.appendChild(tr);});if(!body.children.length)rowEmpty("productRows",4);}
+function renderSales(){const body=$("saleRows");body.innerHTML="";state.sales.forEach(s=>{const tr=document.createElement("tr");tr.innerHTML='<td>'+esc(s.external_order_ref||"—")+'</td><td>'+esc(creatorName(s.creator_id))+'</td><td>'+esc(s.platform)+'</td><td>'+money(s.sale_amount)+'</td><td>'+pill(s.verified?"verified":"pending")+'</td><td>'+date(s.sold_at||s.created_at)+'</td>';body.appendChild(tr);});if(!body.children.length)rowEmpty("saleRows",6);}
+function renderCommissions(){const body=$("commissionRows");body.innerHTML="";const sts=["pending","approved","paid","cancelled"];state.commissions.forEach(c=>{const tr=document.createElement("tr");tr.innerHTML='<td>'+esc(creatorName(c.creator_id))+'</td><td>'+money(c.amount)+'</td><td>'+pill(c.status)+'</td><td>'+date(c.created_at)+'</td><td><select data-cstatus="'+c.id+'">'+sts.map(s=>'<option value="'+s+'">'+s+'</option>').join("")+'</select> <button class="btn light" data-save-commission="'+c.id+'">Simpan</button></td>';tr.querySelector("select").value=c.status;body.appendChild(tr);});if(!body.children.length)rowEmpty("commissionRows",5);}
+function renderPublications(){const body=$("publicationRows");body.innerHTML="";state.publications.forEach(p=>{const tr=document.createElement("tr"),link=p.post_url?'<a class="back" href="'+esc(p.post_url)+'" target="_blank" rel="noopener noreferrer">Buka</a>':"—";tr.innerHTML='<td>'+esc(videoTitle(p.video_id))+'</td><td>'+esc(p.platform)+'</td><td>'+pill(p.status)+'</td><td>'+date(p.published_at||p.created_at)+'</td><td>'+link+'</td>';body.appendChild(tr);});if(!body.children.length)rowEmpty("publicationRows",5);}
+function fillSelects(){
+ $("saleCreator").innerHTML=options(state.creators,"id",c=>c.display_name+" — "+(c.contact_phone||"tanpa kontak"),"Pilih creator");
+ $("saleProduct").innerHTML=options(state.products.filter(p=>p.is_active),"id",p=>p.name,"Pilih produk");
+ $("pubVideo").innerHTML=options(state.videos,"id",v=>v.title+" — "+creatorName(v.creator_id),"Pilih video");
+ updateVideoChoices();
+}
+function updateVideoChoices(){const id=$("saleCreator").value;const items=state.videos.filter(v=>!id||v.creator_id===id);$("saleVideo").innerHTML='<option value="">Tidak diketahui / tidak ada atribusi video</option>'+items.map(v=>'<option value="'+esc(v.id)+'">'+esc(v.title)+'</option>').join("");}
+async function handleError(id,error){console.error(error);msg(id,error.message||String(error),true);}
+$("loginForm").addEventListener("submit",async e=>{e.preventDefault();const b=e.currentTarget.querySelector("button");b.disabled=true;b.textContent="Memeriksa akun...";try{const d=Object.fromEntries(new FormData(e.currentTarget));const {data,error}=await db.auth.signInWithPassword({email:d.email,password:d.password});if(error)throw error;state.user=data.user;if(!guard()){await db.auth.signOut();state.user=null;return;}await loadAll();setPage("overview");}catch(err){msg("authMsg",err.message,true);}finally{b.disabled=false;b.textContent="Masuk ke panel admin";}});
+$("logoutBtn").addEventListener("click",async()=>{await db.auth.signOut();state.user=null;state.creators=[];state.videos=[];state.products=[];state.sales=[];state.commissions=[];state.publications=[];$("adminShell").classList.add("hidden");$("authGate").classList.remove("hidden");$("loginForm").reset();msg("authMsg","Anda sudah keluar.");});
+document.querySelectorAll(".nav button").forEach(b=>b.addEventListener("click",()=>setPage(b.dataset.page)));
+$("creatorSearch").addEventListener("input",renderCreators);$("videoSearch").addEventListener("input",renderVideos);$("saleCreator").addEventListener("change",updateVideoChoices);
+$("creatorRows").addEventListener("click",async e=>{const b=e.target.closest("[data-save-creator]");if(!b)return;const id=b.dataset.saveCreator,status=document.querySelector('[data-status="'+id+'"]').value;b.disabled=true;try{const {error}=await db.from("creators").update({status}).eq("id",id);if(error)throw error;await loadAll();}catch(err){alert("Gagal mengubah creator: "+err.message);}finally{b.disabled=false;}});
+$("videoRows").addEventListener("click",async e=>{const b=e.target.closest("[data-save-video]");if(!b)return;const id=b.dataset.saveVideo,status=document.querySelector('[data-vstatus="'+id+'"]').value,admin_notes=document.querySelector('[data-vnote="'+id+'"]').value;b.disabled=true;try{const {error}=await db.from("videos").update({status,admin_notes,updated_at:new Date().toISOString()}).eq("id",id);if(error)throw error;await loadAll();}catch(err){alert("Gagal menyimpan video: "+err.message);}finally{b.disabled=false;}});
+$("productForm").addEventListener("submit",async e=>{e.preventDefault();const b=e.currentTarget.querySelector("button");b.disabled=true;try{const d=Object.fromEntries(new FormData(e.currentTarget));const payload={name:d.name,category:d.category||null,platform:d.platform,affiliate_url:d.affiliate_url||null,description:d.description||null,commission_basis:d.commission_basis?Number(d.commission_basis):null,is_active:true};const {error}=await db.from("products").insert(payload);if(error)throw error;e.currentTarget.reset();msg("productMsg","Produk berhasil disimpan.");await loadAll();}catch(err){await handleError("productMsg",err);}finally{b.disabled=false;}});
+$("productRows").addEventListener("click",async e=>{const b=e.target.closest("[data-toggle-product]");if(!b)return;const p=state.products.find(x=>x.id===b.dataset.toggleProduct);if(!p)return;b.disabled=true;try{const {error}=await db.from("products").update({is_active:!p.is_active}).eq("id",p.id);if(error)throw error;await loadAll();}catch(err){alert("Gagal mengubah produk: "+err.message);}finally{b.disabled=false;}});
+$("saleForm").addEventListener("submit",async e=>{e.preventDefault();const b=e.currentTarget.querySelector("button");b.disabled=true;try{const d=Object.fromEntries(new FormData(e.currentTarget));const verified=e.currentTarget.elements.verified.checked;const amount=Number(d.sale_amount);const commission=Number(d.commission_amount||0);if(!verified&&commission>0)throw new Error("Komisi tidak boleh dibuat sebelum penjualan diverifikasi.");const sale={creator_id:d.creator_id,video_id:d.video_id||null,product_id:d.product_id||null,platform:d.platform,external_order_ref:d.external_order_ref||null,sale_amount:amount,verified,sold_at:d.sold_at?new Date(d.sold_at+"T12:00:00").toISOString():null};const {data,error}=await db.from("affiliate_sales").insert(sale).select("id").single();if(error)throw error;if(verified&&commission>0){const {error:ce}=await db.from("commissions").insert({sale_id:data.id,creator_id:d.creator_id,amount:commission,status:"pending"});if(ce)throw new Error("Penjualan tersimpan, tetapi komisi gagal dibuat: "+ce.message);}e.currentTarget.reset();msg("saleMsg","Penjualan tersimpan. "+(verified&&commission>0?"Komisi dibuat dengan status pending.":"Komisi belum dibuat karena belum diverifikasi atau nilai belum diisi."));await loadAll();}catch(err){await handleError("saleMsg",err);}finally{b.disabled=false;}});
+$("commissionRows").addEventListener("click",async e=>{const b=e.target.closest("[data-save-commission]");if(!b)return;const id=b.dataset.saveCommission,status=document.querySelector('[data-cstatus="'+id+'"]').value;b.disabled=true;try{const {error}=await db.from("commissions").update({status}).eq("id",id);if(error)throw error;await loadAll();}catch(err){alert("Gagal memperbarui komisi: "+err.message);}finally{b.disabled=false;}});
+$("publicationForm").addEventListener("submit",async e=>{e.preventDefault();const b=e.currentTarget.querySelector("button");b.disabled=true;try{const d=Object.fromEntries(new FormData(e.currentTarget));const payload={video_id:d.video_id,platform:d.platform,post_url:d.post_url||null,status:d.status,published_at:d.status==="published"?new Date().toISOString():null};const {error}=await db.from("publications").insert(payload);if(error)throw error;e.currentTarget.reset();msg("pubMsg","Data publikasi berhasil disimpan.");await loadAll();}catch(err){await handleError("pubMsg",err);}finally{b.disabled=false;}});
+(async()=>{const {data:{session}}=await db.auth.getSession();if(session?.user){state.user=session.user;if(guard()){try{await loadAll();setPage("overview");}catch(err){$("authGate").classList.remove("hidden");$("adminShell").classList.add("hidden");msg("authMsg",err.message,true);}}else{await db.auth.signOut();state.user=null;}}})();
+db.auth.onAuthStateChange(async(_event,session)=>{state.user=session?.user||null;if(state.user&&state.user.app_metadata?.role==="admin"&&$("adminShell").classList.contains("hidden")){if(guard()){try{await loadAll();setPage("overview");}catch(err){msg("authMsg",err.message,true);}}}});
+})();
