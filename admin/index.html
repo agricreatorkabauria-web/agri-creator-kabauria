@@ -83,7 +83,8 @@ main{padding:28px 4vw 56px;max-width:1500px;width:100%;margin:0 auto}.top{displa
 </div></section>
 <section class="page" id="sales"><div class="panel"><h2>Catat penjualan terverifikasi</h2><p class="hint">Masukkan hanya transaksi yang laporan platformnya dapat mengaitkan penjualan ke creator/video.</p>
 <form id="saleForm" class="form">
-<div class="field"><label>Creator</label><select name="creator_id" id="saleCreator" required></select></div>
+<div class="field full"><label>Kode publikasi / tracking</label><select name="publication_id" id="salePublication"><option value="">Tanpa kode publikasi (pencatatan manual)</option></select><small class="muted" id="saleAttributionMsg">Pilih kode publikasi agar creator dan video otomatis mengikuti publikasi yang dipilih.</small></div>
+<div class="field"><label>Creator (otomatis dari kode, atau pilih manual)</label><select name="creator_id" id="saleCreator" required></select></div>
 <div class="field"><label>Video terkait (opsional)</label><select name="video_id" id="saleVideo"><option value="">Tidak diketahui / tidak ada atribusi video</option></select></div>
 <div class="field"><label>Produk (opsional)</label><select name="product_id" id="saleProduct"><option value="">Pilih produk</option></select></div>
 <div class="field"><label>Platform</label><select name="platform"><option value="tiktok_shop">TikTok Shop</option><option value="shopee">Shopee</option><option value="other">Lainnya</option></select></div>
@@ -95,7 +96,7 @@ main{padding:28px 4vw 56px;max-width:1500px;width:100%;margin:0 auto}.top{displa
 <div class="field full"><button class="btn" type="submit">Simpan penjualan & komisi</button></div>
 </form><div id="saleMsg" class="statusMsg"></div>
 </div>
-<div class="panel"><h2>Riwayat penjualan</h2><p class="hint">Penjualan yang tercatat. Komisi hanya dibuat jika terverifikasi dan nilai komisi diisi.</p><div class="tableWrap"><table><thead><tr><th>Pesanan</th><th>Creator</th><th>Platform</th><th>Nilai</th><th>Validasi</th><th>Tanggal</th></tr></thead><tbody id="saleRows"></tbody></table></div></div>
+<div class="panel"><h2>Riwayat penjualan</h2><p class="hint">Penjualan yang tercatat. Komisi hanya dibuat jika terverifikasi dan nilai komisi diisi.</p><div class="tableWrap"><table><thead><tr><th>Pesanan</th><th>Kode publikasi</th><th>Creator</th><th>Platform</th><th>Nilai</th><th>Validasi</th><th>Tanggal</th></tr></thead><tbody id="saleRows"></tbody></table></div></div>
 <div class="panel"><h2>Kelola komisi creator</h2><p class="hint">Ubah status komisi setelah pemeriksaan. Pembayaran bulanan/settlement terpisah perlu rekonsiliasi admin.</p><div class="tableWrap"><table><thead><tr><th>Creator</th><th>Nilai komisi</th><th>Status</th><th>Tanggal</th><th>Aksi</th></tr></thead><tbody id="commissionRows"></tbody></table></div></div>
 </section>
 <section class="page" id="publications"><div class="grid2">
@@ -107,7 +108,7 @@ main{padding:28px 4vw 56px;max-width:1500px;width:100%;margin:0 auto}.top{displa
 <div class="field"><label>Status publikasi</label><select name="status"><option value="published">Sudah tayang</option><option value="scheduled">Terjadwal</option><option value="draft">Draft</option><option value="failed">Gagal</option></select></div>
 <div class="field full"><label>Link video yang sudah tayang</label><input name="post_url" type="url" placeholder="Tempel link video TikTok atau Facebook"></div>
 <div class="field full"><div class="notice">Satu video memiliki catatan terpisah untuk TikTok dan Facebook. Menyimpan ulang platform yang sama akan memperbarui link sebelumnya, bukan membuat baris ganda.</div><button class="btn" type="submit">Simpan link ke dashboard</button></div></form><div id="pubMsg" class="statusMsg"></div></div>
-<div class="panel"><h2>Riwayat publikasi</h2><p class="hint">Semua link yang sudah dicatat untuk akun resmi.</p><div class="tableWrap"><table><thead><tr><th>Video</th><th>Platform</th><th>Status</th><th>Tanggal</th><th>Link</th></tr></thead><tbody id="publicationRows"></tbody></table></div></div>
+<div class="panel"><h2>Riwayat publikasi</h2><p class="hint">Semua link yang sudah dicatat untuk akun resmi.</p><div class="tableWrap"><table><thead><tr><th>Kode tracking</th><th>Video</th><th>Creator</th><th>Platform</th><th>Status</th><th>Tanggal</th><th>Link</th></tr></thead><tbody id="publicationRows"></tbody></table></div></div>
 </div></section>
 </main></div>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script><script src="./admin.js"></script>
