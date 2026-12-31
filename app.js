@@ -134,29 +134,20 @@
   byId("registerForm").addEventListener("submit", async (e) => {
     e.preventDefault();
     const d=formData(e.currentTarget);
+    const full_name=(d.full_name||"").trim();
+    const phone=(d.phone||"").trim();
     const button=e.currentTarget.querySelector('button[type="submit"]');
-    button.disabled=true;button.textContent="Memproses...";
+    button.disabled=true;button.textContent="Mengirim pendaftaran...";
     try {
-      const {data,error}=await db.auth.signUp({
-        email:d.email,
-        password:d.password,
-        options:{
-          data:{full_name:d.full_name,phone:d.whatsapp,tiktok_username:d.tiktok_username||"",city:d.city||"",notes:d.notes||""},
-          emailRedirectTo:window.location.href.split("#")[0]
-        }
-      });
-      if(error) throw error;
-      if(data.session) {
-        currentUser=data.user;
-        await ensureCreator();
-        updateSessionUI(); await refreshDashboard();
-        setMessage("registerMsg","Pendaftaran berhasil. Akun creator Anda berstatus menunggu persetujuan admin.");
-        window.showPage("home");
-      } else {
-        setMessage("registerMsg","Akun dibuat. Silakan cek email untuk konfirmasi, lalu login. Setelah login profil creator akan dibuat otomatis.");
+      const {error}=await db.from("creator_applications").insert({full_name,phone});
+      if(error) {
+        if(error.code==="23505") throw new Error("Nomor HP ini sudah memiliki pendaftaran yang menunggu konfirmasi admin.");
+        throw error;
       }
+      e.currentTarget.reset();
+      setMessage("registerMsg","Pendaftaran berhasil dikirim. Tunggu konfirmasi admin; ID Creator akan diberikan setelah disetujui.");
     } catch(err) { setMessage("registerMsg",err.message,true); }
-    finally {button.disabled=false;button.textContent="Kirim pendaftaran";}
+    finally {button.disabled=false;button.textContent="Daftar sebagai Creator";}
   });
 
   byId("loginForm").addEventListener("submit", async (e) => {
