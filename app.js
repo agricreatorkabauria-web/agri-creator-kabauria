@@ -151,17 +151,23 @@
     e.preventDefault();
     const d=formData(e.currentTarget);
     const full_name=(d.full_name||"").trim();
-    const phone=(d.phone||"").trim();
+    const phone=normalizePhone(d.phone);
     const button=e.currentTarget.querySelector('button[type="submit"]');
-    button.disabled=true;button.textContent="Mengirim pendaftaran...";
+    if(full_name.length<2){setMessage("registerMsg","Nama lengkap minimal 2 karakter.",true);return;}
+    if(!phone){setMessage("registerMsg","Nomor WhatsApp Indonesia tidak valid. Gunakan nomor aktif, misalnya 08xxxxxxxxxx.",true);return;}
+    button.disabled=true;button.textContent="Memeriksa nomor WhatsApp...";
     try {
       const {error}=await db.from("creator_applications").insert({full_name,phone});
       if(error) {
-        if(error.code==="23505") throw new Error("Nomor HP ini sudah memiliki pendaftaran yang menunggu konfirmasi admin.");
+        const message=String(error.message||"").toLowerCase();
+        if(error.code==="23505" || message.includes("nomor whatsapp sudah terdaftar")) {
+          throw new Error("Nomor WA sudah terdaftar. Gunakan nomor lain atau hubungi admin jika Anda sudah pernah mendaftar.");
+        }
+        if(error.code==="22023") throw new Error("Nomor WhatsApp tidak valid. Periksa kembali nomor Anda.");
         throw error;
       }
       e.currentTarget.reset();
-      setMessage("registerMsg","Pendaftaran berhasil dikirim. Tunggu konfirmasi admin; ID Creator akan diberikan setelah disetujui.");
+      setMessage("registerMsg","Pendaftaran berhasil dikirim. Nomor WhatsApp Anda sudah tercatat unik. Tunggu konfirmasi admin untuk mendapatkan ID Creator.");
     } catch(err) { setMessage("registerMsg",err.message,true); }
     finally {button.disabled=false;button.textContent="Daftar sebagai Creator";}
   });
