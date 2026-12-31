@@ -31,6 +31,41 @@
     else if (digits.startsWith("8")) digits = "62" + digits;
     return digits.startsWith("62") && digits.length >= 10 && digits.length <= 15 ? "+" + digits : "";
   };
+  const videoMimeFromFile = (file) => {
+    if (file?.type?.startsWith("video/")) return file.type;
+    const ext = String(file?.name || "").split(".").pop().toLowerCase();
+    const byExt = {
+      mp4:"video/mp4", m4v:"video/x-m4v", mov:"video/quicktime",
+      webm:"video/webm", "3gp":"video/3gpp", mkv:"video/x-matroska",
+      avi:"video/x-msvideo", mpg:"video/mpeg", mpeg:"video/mpeg"
+    };
+    return byExt[ext] || "";
+  };
+  let firstVideoPreviewUrl = null;
+  byId("firstVideoInput").addEventListener("change", () => {
+    const file=byId("firstVideoInput").files?.[0];
+    const preview=byId("firstVideoPreview");
+    if(firstVideoPreviewUrl){URL.revokeObjectURL(firstVideoPreviewUrl);firstVideoPreviewUrl=null;}
+    preview.removeAttribute("src");
+    preview.classList.add("hidden");
+    if(!file){byId("firstVideoInfo").textContent="Pilih satu file video dari HP atau komputer Anda.";return;}
+    const mime=videoMimeFromFile(file);
+    if(!mime){
+      byId("firstVideoInfo").textContent="File tidak dikenali sebagai video. Pilih MP4, MOV, M4V, WEBM, 3GP, MKV, AVI, atau MPEG.";
+      byId("firstVideoInfo").style.color="#b42318";
+      byId("firstVideoInput").value="";
+      return;
+    }
+    byId("firstVideoInfo").style.color="#68756d";
+    const size=file.size<1024*1024
+      ? (file.size/1024).toFixed(1)+" KB"
+      : (file.size/(1024*1024)).toFixed(2)+" MB";
+    byId("firstVideoInfo").textContent="Video dipilih: "+file.name+" • "+size+". File asli belum diunggah ke penyimpanan.";
+    firstVideoPreviewUrl=URL.createObjectURL(file);
+    preview.src=firstVideoPreviewUrl;
+    preview.classList.remove("hidden");
+  });
+
   async function edgeErrorMessage(error) {
     try {
       if (error?.context && typeof error.context.clone === "function") {
@@ -149,27 +184,49 @@
 
   byId("registerForm").addEventListener("submit", async (e) => {
     e.preventDefault();
-    const d=formData(e.currentTarget);
+    const form=e.currentTarget;
+    const d=formData(form);
     const full_name=(d.full_name||"").trim();
     const phone=normalizePhone(d.phone);
-    const button=e.currentTarget.querySelector('button[type="submit"]');
+    const file=form.elements.first_video.files?.[0];
+    const termsAccepted=form.elements.terms_accepted.checked;
+    const mimeType=videoMimeFromFile(file);
+    const button=form.querySelector('button[type="submit"]');
     if(full_name.length<2){setMessage("registerMsg","Nama lengkap minimal 2 karakter.",true);return;}
     if(!phone){setMessage("registerMsg","Nomor WhatsApp Indonesia tidak valid. Gunakan nomor aktif, misalnya 08xxxxxxxxxx.",true);return;}
-    button.disabled=true;button.textContent="Memeriksa nomor WhatsApp...";
+    if(!file || !mimeType || file.size<=0){
+      setMessage("registerMsg","Video pertama wajib dipilih. Gunakan file video yang valid.",true);return;
+    }
+    if(!termsAccepted){
+      setMessage("registerMsg","Anda harus menyetujui aturan Creator sebelum mendaftar.",true);return;
+    }
+    button.disabled=true;button.textContent="Mengirim pendaftaran...";
     try {
-      const {error}=await db.from("creator_applications").insert({full_name,phone});
+      const {error}=await db.from("creator_applications").insert({
+        full_name,
+        phone,
+        first_video_filename:file.name.slice(0,255),
+        first_video_mime_type:mimeType,
+        first_video_size:file.size,
+        terms_accepted:true,
+        terms_version:"AGK-CREATOR-TERMS-v1"
+      });
       if(error) {
         const message=String(error.message||"").toLowerCase();
         if(error.code==="23505" || message.includes("nomor whatsapp sudah terdaftar")) {
           throw new Error("Nomor WA sudah terdaftar. Gunakan nomor lain atau hubungi admin jika Anda sudah pernah mendaftar.");
         }
-        if(error.code==="22023") throw new Error("Nomor WhatsApp tidak valid. Periksa kembali nomor Anda.");
+        if(error.code==="22023") throw new Error(error.message||"Periksa kembali video dan persetujuan aturan Creator.");
         throw error;
       }
-      e.currentTarget.reset();
-      setMessage("registerMsg","Pendaftaran berhasil dikirim. Nomor WhatsApp Anda sudah tercatat unik. Tunggu konfirmasi admin untuk mendapatkan ID Creator.");
+      form.reset();
+      if(firstVideoPreviewUrl){URL.revokeObjectURL(firstVideoPreviewUrl);firstVideoPreviewUrl=null;}
+      byId("firstVideoPreview").removeAttribute("src");
+      byId("firstVideoPreview").classList.add("hidden");
+      byId("firstVideoInfo").textContent="Pilih satu file video dari HP atau komputer Anda.";
+      setMessage("registerMsg","Pendaftaran berhasil dikirim. Data video pertama dan persetujuan aturan tercatat. Admin akan memeriksa permohonan Anda.");
     } catch(err) { setMessage("registerMsg",err.message,true); }
-    finally {button.disabled=false;button.textContent="Daftar sebagai Creator";}
+    finally {button.disabled=false;button.textContent="Kirim Pendaftaran dan Video";}
   });
 
   async function sendCreatorOtp(creatorCode, phone) {
