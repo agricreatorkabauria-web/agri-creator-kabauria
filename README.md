@@ -63,3 +63,12 @@ Creator registration now requires selecting a first video file and accepting `AG
 **The original video binary is not uploaded or persisted yet.** Admins see the file metadata and the accepted terms, and approval creates a placeholder entry in the video review queue marked `pending_storage`. It cannot be played or downloaded until a storage provider is connected.
 
 The terms state that copyright and ownership remain with the creator. The creator grants the platform a limited, non-exclusive permission to edit and publish the video on official platform accounts for relevant affiliate product promotion. This does not transfer copyright or permit unrelated resale/licensing. Creators confirm they have necessary rights/permissions for all people, music, images, and other material in their video.
+
+## TikTok and Facebook publication records
+
+The admin publication panel records one publication per video and platform (`tiktok` or `facebook`). After a video has been published from the official TikTok/Facebook app, an admin copies that post's URL into the panel and saves it. The database upserts by `video_id, platform`, so editing the link updates that platform record rather than creating duplicate rows. The creator's Video Saya page reads publication rows through owner-scoped RLS and displays the link, platform, status, and publication time.
+
+This is a manual link-capture step after external publishing, not yet automatic platform detection or direct publishing. Automatic publishing/link capture requires:
+- TikTok Content Posting API app registration, account OAuth authorization with `video.publish`, Direct Post product settings, verified media source/domain, and a completed TikTok app audit for public visibility. Un-audited Direct Post content is private-only.
+- Meta app/Page authorization and Page access token with the Page's `CREATE_CONTENT` task and Graph API permissions such as `pages_manage_posts`, `pages_read_engagement`, and `pages_show_list`.
+- Video file storage/hosting and backend token storage. Never put long-lived platform tokens in GitHub or browser JavaScript.
