@@ -2,8 +2,8 @@
 
 Creator affiliate portal prototype.
 
-## Current deployment
-Static GitHub Pages site. Frontend uses Supabase JS v2 with a public publishable key. Row ownership and privileges are enforced by Supabase RLS.
+## Deployment
+Target: GitHub Pages. One-time setup required: open repository Settings > Pages, then set Build and deployment > Source to GitHub Actions. After that, the workflow deploys on pushes to main. Frontend uses Supabase JS v2 with a public publishable key. Row ownership and privileges are enforced by Supabase RLS.
 
 ## Implemented in this first build
 - Creator email/password signup and login.
