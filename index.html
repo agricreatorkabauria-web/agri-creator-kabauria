@@ -53,6 +53,7 @@
     <header class="top"><div><div class="eyebrow">Creator workspace</div><h1 id="pageTitle">Selamat datang, Creator!</h1><div class="sub">Kelola konten dan pantau perkembangan aktivitas Anda.</div></div><div class="profile"><div class="avatar" id="userAvatar">C</div><span id="userStatus">Belum login</span><button class="btn outline" id="logoutBtn" style="display:none;padding:8px 10px">Keluar</button></div></header>
     <section class="page active" id="home">
       <div class="hero"><div><div class="eyebrow" style="color:#cce7ae">AGRI CREATOR KABAURIA</div><h2>Konten Anda, peluang Anda.</h2><p>Rekam video produk pertanian, kirim ke tim admin, dan pantau status publikasi serta komisi dari satu tempat.</p></div><button class="btn" onclick="showPage('submit')">Kirim video sekarang →</button></div>
+      <div class="panel" style="margin-top:14px"><div class="eyebrow">Identitas Creator</div><h3 style="margin:6px 0 3px">ID Anda: <span id="creatorCodeBanner" style="color:#216747">—</span></h3><div class="hint" style="margin:0">Simpan ID ini. Jika lupa, minta kembali kepada admin menggunakan nama dan nomor HP.</div></div>
       <div class="stats"><div class="stat"><span>Total video dikirim</span><strong>0</strong><small>Belum ada pengiriman</small></div><div class="stat"><span>Video dipublikasikan</span><strong>0</strong><small>Menunggu aktivitas</small></div><div class="stat"><span>Penjualan terverifikasi</span><strong>0</strong><small>Data akan tersinkron</small></div><div class="stat"><span>Komisi tersedia</span><strong>Rp0</strong><small>Belum ada komisi</small></div></div>
       <div class="cols"><div class="panel"><h3>Alur kerja creator</h3><div class="hint">Creator cukup fokus membuat video. Admin mengelola proses selanjutnya.</div>
         <div class="task"><div class="task-icon">👤</div><div><b>1. Daftar sebagai creator</b><small>Lengkapi data dan kontak yang bisa dihubungi.</small></div><span class="tag">Langkah awal</span></div>
@@ -61,7 +62,24 @@
         <div class="task"><div class="task-icon">💰</div><div><b>4. Komisi berdasarkan penjualan valid</b><small>Hanya transaksi yang dapat diatribusikan yang dihitung.</small></div><span class="tag">Transparan</span></div>
       </div><div class="panel"><h3>Informasi penting</h3><div class="hint">Ketentuan pengelolaan konten dan komisi.</div><div class="notice">• Komisi dihitung dari penjualan yang terverifikasi dan dapat dihubungkan ke creator/video.<br>• Penjualan tanpa atribusi yang jelas tidak dibagikan secara perkiraan.<br>• Hak cipta video tetap milik creator. Penggunaan oleh platform mengikuti izin yang disepakati.<br>• Pembayaran direncanakan setiap bulan setelah rekonsiliasi.</div></div></div>
     </section>
-    <section class="page" id="login"><div class="panel"><h3>Login creator</h3><p class="hint">Masuk untuk melihat video dan komisi Anda.</p><form id="loginForm" class="form-grid"><div class="field full"><label>Email</label><input required type="email" name="email" autocomplete="email" placeholder="nama@email.com"></div><div class="field full"><label>Password</label><input required type="password" name="password" autocomplete="current-password" placeholder="Password akun"></div><div class="field full"><button class="btn dark" type="submit">Masuk</button><div id="loginMsg" class="hint"></div></div></form><div class="hint">Belum punya akun? Pilih menu Pendaftaran Creator.</div></div></section>
+    <section class="page" id="login"><div class="panel">
+      <h3>Login Creator</h3><p class="hint">Masuk menggunakan ID Creator dan nomor HP yang sudah disetujui admin.</p>
+      <form id="loginForm" class="form-grid">
+        <div class="field full"><label>ID Creator</label><input required name="creator_code" maxlength="9" pattern="AGK-[0-9]{5}" autocomplete="off" placeholder="AGK-12345" style="text-transform:uppercase"></div>
+        <div class="field full"><label>Nomor HP / WhatsApp terdaftar</label><input required type="tel" name="phone" inputmode="tel" autocomplete="tel" placeholder="08xxxxxxxxxx"></div>
+        <div class="field full"><button class="btn dark" type="submit">Kirim OTP WhatsApp</button><div id="loginMsg" class="hint"></div></div>
+      </form>
+      <form id="otpForm" class="form-grid hidden">
+        <div class="field full"><div class="notice">Kode verifikasi 6 digit dikirim ke WhatsApp nomor yang terdaftar. Masukkan kode tersebut untuk melanjutkan.</div></div>
+        <div class="field full"><label>Kode OTP</label><input required name="otp" type="text" inputmode="numeric" pattern="[0-9]{6}" minlength="6" maxlength="6" autocomplete="one-time-code" placeholder="Masukkan 6 digit kode"></div>
+        <div class="field full"><button class="btn dark" type="submit">Verifikasi dan Login</button></div>
+        <div class="field"><button class="btn light" type="button" id="resendOtpBtn">Kirim ulang OTP</button></div>
+        <div class="field"><button class="btn light" type="button" id="changeLoginBtn">Ganti ID / Nomor HP</button></div>
+        <div class="field full"><div id="otpMsg" class="hint"></div></div>
+      </form>
+      <div class="notice" style="margin-top:14px">Lupa ID Creator? Hubungi admin dengan menyebutkan nama lengkap dan nomor HP terdaftar.</div>
+      <div class="hint" style="margin-top:12px">Belum menjadi creator? <a href="?tab=register">Daftar di sini</a>.</div>
+    </div></section>
     <section class="page" id="register"><div class="panel"><h3>Formulir pendaftaran creator</h3><p class="hint">Cukup isi nama dan nomor HP. Admin akan mengonfirmasi pendaftaran Anda.</p><form id="registerForm" class="form-grid">
       <div class="field full"><label>Nama lengkap</label><input required name="full_name" minlength="2" maxlength="120" autocomplete="name" placeholder="Masukkan nama lengkap"></div>
       <div class="field full"><label>Nomor HP / WhatsApp aktif</label><input required type="tel" name="phone" minlength="8" maxlength="24" autocomplete="tel" inputmode="tel" placeholder="Contoh: 08xxxxxxxxxx"></div>
