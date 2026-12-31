@@ -125,7 +125,7 @@
       const creator = await ensureCreator();
       const [videos, commissions] = await Promise.all([
         db.from("videos").select("id,title,description,status,created_at,admin_notes").eq("creator_id",creator.id).order("created_at",{ascending:false}),
-        db.from("commissions").select("amount,status,created_at").eq("creator_id",creator.id).order("created_at",{ascending:false})
+        db.from("commissions").select("amount,status,created_at,affiliate_commission_amount,creator_share_percent").eq("creator_id",creator.id).order("created_at",{ascending:false})
       ]);
       if (videos.error) throw videos.error;
       if (commissions.error) throw commissions.error;
@@ -139,8 +139,9 @@
         : {data:[],error:null};
       if (publicationResult.error) throw publicationResult.error;
       const publicationRows = publicationResult.data || [];
-      const paid = commissionRows.filter(x=>x.status==="paid").reduce((a,x)=>a+Number(x.amount||0),0);
-      const total = commissionRows.reduce((a,x)=>a+Number(x.amount||0),0);
+      const activeCommissions = commissionRows.filter(x=>x.status!=="cancelled");
+      const paid = activeCommissions.filter(x=>x.status==="paid").reduce((a,x)=>a+Number(x.amount||0),0);
+      const total = activeCommissions.reduce((a,x)=>a+Number(x.amount||0),0);
       const pub = videoRows.filter(x=>x.status==="sudah_tayang").length;
       const statEls = document.querySelectorAll("#home .stats .stat strong");
       if (statEls[0]) statEls[0].textContent = videoRows.length;
@@ -156,8 +157,7 @@
         for (const v of videoRows) {
           const tr=document.createElement("tr");
           safeCell(tr,v.title);
-          const productMatch = (v.description || "").match(/Produk:\s*([^\n]+)/);
-          safeCell(tr,productMatch ? productMatch[1] : "—");
+          safeCell(tr,"Ditentukan admin saat publikasi");
           safeCell(tr,(v.created_at||"").slice(0,10));
           safeCell(tr,v.status);
           body.appendChild(tr);
@@ -194,13 +194,30 @@
         }
       }
 
-      const earningsBody = document.querySelector("#earnings .table-wrap tbody");
-      if (earningsBody) earningsBody.replaceChildren();
+      const earningsBody = byId("creatorCommissionRows");
+      if (earningsBody) {
+        earningsBody.replaceChildren();
+        if (!commissionRows.length) {
+          const tr=document.createElement("tr"),td=document.createElement("td");
+          td.colSpan=5;td.textContent="Belum ada komisi yang tercatat.";
+          tr.appendChild(td);earningsBody.appendChild(tr);
+        } else {
+          for (const commission of commissionRows) {
+            const tr=document.createElement("tr");
+            safeCell(tr,commission.created_at?new Date(commission.created_at).toLocaleDateString("id-ID"):"—");
+            safeCell(tr,rupiah(commission.affiliate_commission_amount||0));
+            safeCell(tr,Number(commission.creator_share_percent||0).toLocaleString("id-ID")+"%");
+            safeCell(tr,rupiah(commission.amount||0));
+            safeCell(tr,commission.status);
+            earningsBody.appendChild(tr);
+          }
+        }
+      }
       const earningsStats = document.querySelectorAll("#earnings .stats .stat strong");
       if (earningsStats.length) {
         earningsStats[0].textContent=rupiah(total);
-        earningsStats[1].textContent=rupiah(commissionRows.filter(x=>x.status==="pending").reduce((a,x)=>a+Number(x.amount||0),0));
-        earningsStats[2].textContent=rupiah(commissionRows.filter(x=>x.status==="approved").reduce((a,x)=>a+Number(x.amount||0),0));
+        earningsStats[1].textContent=rupiah(activeCommissions.filter(x=>x.status==="pending").reduce((a,x)=>a+Number(x.amount||0),0));
+        earningsStats[2].textContent=rupiah(activeCommissions.filter(x=>x.status==="approved").reduce((a,x)=>a+Number(x.amount||0),0));
         earningsStats[3].textContent=rupiah(paid);
       }
     } catch (err) {
@@ -382,7 +399,7 @@
       const {error}=await db.from("videos").insert({
         creator_id:creator.id,
         title:d.title,
-        description:"Produk: "+(d.product_name||"-")+"\nLink video: "+d.video_link+"\nCatatan: "+(d.notes||"-"),
+        description:"Link video: "+d.video_link+"\nCatatan: "+(d.notes||"-"),
         storage_provider:"external_link",
         storage_url:d.video_link,
         status:"menunggu_pemeriksaan"
