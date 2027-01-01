@@ -114,10 +114,14 @@
       <div class="field full"><button class="btn dark" type="submit">Kirim Pendaftaran dan Video</button><div id="registerMsg" class="hint"></div></div>
     </form></div></section>
     <section class="page" id="submit"><div class="panel"><h3>Kirim video ke admin</h3><p class="hint">Isi detail video dan berikan akses file video kepada tim admin.</p><form id="videoForm" class="form-grid">
-      <div class="field"><label>Judul / nama video</label><input required name="title" placeholder="Contoh: Review pupuk tanaman"></div>
-            <div class="field full"><label>Link video (Google Drive atau tautan file)</label><input required type="url" name="video_link" placeholder="https://..."></div>
-      <div class="field full"><label>Catatan untuk editor</label><textarea name="notes" placeholder="Arahan, bagian penting, atau informasi tambahan"></textarea></div>
-      <div class="field full"><div class="notice">Creator cukup mengirim video dan catatan. Produk serta link affiliate akan dipilih dan ditambahkan oleh admin saat publikasi. Fitur unggah langsung akan diaktifkan setelah penyimpanan Cloudflare R2 disiapkan.</div><button class="btn dark" type="submit">Kirim data video</button><div id="videoMsg" class="hint"></div></div>
+      <div class="field full"><label>Judul / nama video</label><input required name="title" maxlength="160" placeholder="Contoh: Penjelasan pupuk untuk tanaman"></div>
+      <div class="field full"><label>Link video (Google Drive atau tautan file)</label><input required type="url" name="video_link" placeholder="https://..."></div>
+      <div class="field full"><h3 style="margin:8px 0 0">Informasi produk yang dijelaskan dalam video</h3><p class="hint">Isi informasi produk yang terlihat atau dibahas di video. Ini bukan pilihan produk affiliate dan bukan link pembelian; admin tetap menentukan produk affiliate saat publikasi.</p></div>
+      <div class="field full"><label>Gambar referensi produk (link gambar)</label><input required type="url" name="product_image_url" placeholder="https://...jpg / .png / .webp"><small class="hint">Gunakan link gambar yang bisa dibuka oleh admin. Upload gambar langsung akan tersedia setelah penyimpanan file diaktifkan.</small></div>
+      <div class="field full"><label>Tipe / jenis produk</label><input required name="product_type" maxlength="160" placeholder="Contoh: Pupuk MKP, benih jagung hibrida, fungisida"></div>
+      <div class="field full"><label>Fungsi / manfaat produk</label><textarea required name="product_function" maxlength="2000" rows="3" placeholder="Jelaskan kegunaan produk, sasaran tanaman, dan manfaat utamanya."></textarea></div>
+      <div class="field full"><label>Catatan untuk editor (opsional)</label><textarea name="notes" placeholder="Arahan, bagian penting, atau informasi tambahan"></textarea></div>
+      <div class="field full"><div class="notice">Creator wajib memberikan gambar referensi, tipe, dan fungsi produk agar admin mudah memeriksa serta mengedit video. Admin tetap memilih produk jualan dan link affiliate. Fitur unggah langsung akan diaktifkan setelah penyimpanan Cloudflare R2 disiapkan.</div><button class="btn dark" type="submit">Kirim data video</button><div id="videoMsg" class="hint"></div></div>
     </form></div></section>
     <section class="page" id="videos">
       <div class="panel"><h3>Video saya</h3><p class="hint">Daftar video dan tahapan pemeriksaannya.</p><div class="table-wrap"><table><thead><tr><th>Judul</th><th>Produk (ditentukan admin)</th><th>Tanggal</th><th>Status</th></tr></thead><tbody id="videoRows"><tr><td colspan="4">Belum ada data video.</td></tr></tbody></table></div></div>
