@@ -21,7 +21,7 @@ async function loadAll(){
  const [c,a,v,p,s,k,pu,pp,cs]=await Promise.all([
  db.from("creators").select("id,user_id,creator_code,display_name,contact_phone,status,created_at").order("created_at",{ascending:false}),
  db.from("creator_applications").select("id,full_name,phone,status,creator_id,admin_notes,first_video_filename,first_video_mime_type,first_video_size,terms_accepted,terms_version,terms_accepted_at,created_at,reviewed_at").order("created_at",{ascending:false}),
- db.from("videos").select("id,creator_id,title,description,original_filename,mime_type,file_size,storage_provider,storage_url,status,admin_notes,created_at").order("created_at",{ascending:false}),
+ db.from("videos").select("id,creator_id,title,description,original_filename,mime_type,file_size,storage_provider,storage_url,status,admin_notes,product_image_url,product_type,product_function,created_at").order("created_at",{ascending:false}),
  db.from("products").select("id,name,category,platform,affiliate_url,commission_basis,is_active,created_at").order("created_at",{ascending:false}),
  db.from("affiliate_sales").select("id,publication_id,publication_product_id,creator_id,video_id,product_id,platform,external_order_ref,sale_amount,affiliate_commission_amount,verified,sold_at,created_at").order("created_at",{ascending:false}),
  db.from("commissions").select("id,sale_id,creator_id,affiliate_commission_amount,creator_share_percent,amount,status,created_at").order("created_at",{ascending:false}),
@@ -95,8 +95,10 @@ function renderVideos(){
  state.videos.filter(v=>(v.title+" "+(v.original_filename||"")+" "+creatorName(v.creator_id)).toLowerCase().includes(term)).forEach(v=>{
  const tr=document.createElement("tr"),sel=sts.map(s=>'<option value="'+s+'">'+s+'</option>').join("");
  const link=v.storage_url?'<a class="back" target="_blank" rel="noopener noreferrer" href="'+esc(v.storage_url)+'">Buka video</a>':'<span class="pill warn">Belum tersimpan</span>';
- const fileInfo=v.original_filename?'<b>'+esc(v.original_filename)+'</b><br><small class="muted">'+esc(v.mime_type||"video")+' • '+formatFileSize(v.file_size)+'</small>':esc(productFromDescription(v.description));
- tr.innerHTML='<td><b>'+esc(v.title)+'</b><br><small class="muted">'+fileInfo+'</small></td><td>'+esc(creatorName(v.creator_id))+'</td><td>'+link+'</td><td><select data-vstatus="'+v.id+'">'+sel+'</select></td><td><input data-vnote="'+v.id+'" value="'+esc(v.admin_notes||"")+'" placeholder="Catatan admin"></td><td><button class="btn light" data-save-video="'+v.id+'">Simpan</button></td>';
+ const fileInfo=v.original_filename?'<b>'+esc(v.original_filename)+'</b><br><small class="muted">'+esc(v.mime_type||"video")+' • '+formatFileSize(v.file_size)+'</small>':"Link video creator";
+ const imageLink=v.product_image_url?'<a class="back" target="_blank" rel="noopener noreferrer" href="'+esc(v.product_image_url)+'">Lihat gambar produk</a>':'<span class="muted">Gambar belum diisi</span>';
+ const productInfo='<br><small class="muted"><b>Tipe:</b> '+esc(v.product_type||"—")+'<br><b>Fungsi:</b> '+esc(v.product_function||"—")+'</small><br>'+imageLink;
+ tr.innerHTML='<td><b>'+esc(v.title)+'</b><br><small class="muted">'+fileInfo+'</small>'+productInfo+'</td><td>'+esc(creatorName(v.creator_id))+'</td><td>'+link+'</td><td><select data-vstatus="'+v.id+'">'+sel+'</select></td><td><input data-vnote="'+v.id+'" value="'+esc(v.admin_notes||"")+'" placeholder="Catatan admin"></td><td><button class="btn light" data-save-video="'+v.id+'">Simpan</button></td>';
  tr.querySelector("select").value=v.status;body.appendChild(tr);
  });
  if(!body.children.length)rowEmpty("videoRows",6);
