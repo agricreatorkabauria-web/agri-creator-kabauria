@@ -124,7 +124,7 @@
     try {
       const creator = await ensureCreator();
       const [videos, commissions] = await Promise.all([
-        db.from("videos").select("id,title,description,status,created_at,admin_notes").eq("creator_id",creator.id).order("created_at",{ascending:false}),
+        db.from("videos").select("id,title,description,status,created_at,admin_notes,product_image_url,product_type,product_function").eq("creator_id",creator.id).order("created_at",{ascending:false}),
         db.from("commissions").select("amount,status,created_at,affiliate_commission_amount,creator_share_percent").eq("creator_id",creator.id).order("created_at",{ascending:false})
       ]);
       if (videos.error) throw videos.error;
@@ -157,7 +157,10 @@
         for (const v of videoRows) {
           const tr=document.createElement("tr");
           safeCell(tr,v.title);
-          safeCell(tr,"Ditentukan admin saat publikasi");
+          safeCell(tr,v.product_type||"Belum diisi");
+          const imageCell=document.createElement("td");
+          if(v.product_image_url){const imageLink=document.createElement("a");imageLink.href=v.product_image_url;imageLink.target="_blank";imageLink.rel="noopener noreferrer";imageLink.textContent="Lihat gambar";imageLink.className="back";imageCell.appendChild(imageLink);}else{imageCell.textContent="—";}
+          tr.appendChild(imageCell);
           safeCell(tr,(v.created_at||"").slice(0,10));
           safeCell(tr,v.status);
           body.appendChild(tr);
@@ -396,14 +399,26 @@
     button.disabled=true;button.textContent="Mengirim...";
     try {
       const creator=await ensureCreator();
+      const productImageUrl=String(d.product_image_url||"").trim();
+      const productType=String(d.product_type||"").trim();
+      const productFunction=String(d.product_function||"").trim();
+      let parsedImage;
+      try{parsedImage=new URL(productImageUrl);}catch{throw new Error("Masukkan link gambar produk yang valid.");}
+      if(!["https:","http:"].includes(parsedImage.protocol))throw new Error("Link gambar harus menggunakan http atau https.");
+      if(!productType)throw new Error("Tipe / jenis produk wajib diisi.");
+      if(!productFunction)throw new Error("Fungsi / manfaat produk wajib diisi.");
       const {error}=await db.from("videos").insert({
         creator_id:creator.id,
         title:d.title,
-        description:"Link video: "+d.video_link+"\nCatatan: "+(d.notes||"-"),
+        description:"Link video: "+d.video_link+"\\nTipe produk: "+productType+"\\nFungsi produk: "+productFunction+"\\nCatatan: "+(d.notes||"-"),
+        product_image_url:productImageUrl,
+        product_type:productType,
+        product_function:productFunction,
         storage_provider:"external_link",
         storage_url:d.video_link,
         status:"menunggu_pemeriksaan"
       });
+      if(error) throw error;
       if(error) throw error;
       e.currentTarget.reset();
       setMessage("videoMsg","Video berhasil dikirim ke antrean admin.");
